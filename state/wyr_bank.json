@@ -2609,5 +2609,285 @@
   "ea": "🔋",
   "b": "compass points to nearby fun events",
   "eb": "🧭"
+ },
+ {
+  "id": "q374",
+  "a": "eat tacos that taste like blueberry",
+  "ea": "🌮",
+  "b": "eat sushi that tastes like donut",
+  "eb": "🍣"
+ },
+ {
+  "id": "q375",
+  "a": "speak any human spoken language",
+  "ea": "🗣️",
+  "b": "speak to all forest animals",
+  "eb": "🦊"
+ },
+ {
+  "id": "q376",
+  "a": "visit a floating city in the sky",
+  "ea": "☁️",
+  "b": "visit a neon city deep underwater",
+  "eb": "🌊"
+ },
+ {
+  "id": "q377",
+  "a": "computer class taught by a dog",
+  "ea": "🐕",
+  "b": "history class taught by a ghost",
+  "eb": "👻"
+ },
+ {
+  "id": "q378",
+  "a": "spawn a racing kart from garage",
+  "ea": "🏎️",
+  "b": "spawn a hang glider from roof",
+  "eb": "🪂"
+ },
+ {
+  "id": "q379",
+  "a": "adopt a tiny blue hedgehog",
+  "ea": "🦔",
+  "b": "adopt a baby glowing jellyfish",
+  "eb": "🪼"
+ },
+ {
+  "id": "q380",
+  "a": "find a silver coin in every apple",
+  "ea": "🍎",
+  "b": "find a gold coin inside your shoe",
+  "eb": "👟"
+ },
+ {
+  "id": "q381",
+  "a": "desk with built-in soda fountain",
+  "ea": "🥤",
+  "b": "bed with built-in gaming screen",
+  "eb": "🖥️"
+ },
+ {
+  "id": "q382",
+  "a": "winter snow smells like cocoa",
+  "ea": "❄️",
+  "b": "summer rain tastes like lemonade",
+  "eb": "🌧️"
+ },
+ {
+  "id": "q383",
+  "a": "brush teeth with chocolate paste",
+  "ea": "🍫",
+  "b": "wash hair with strawberry soap",
+  "eb": "🍓"
+ },
+ {
+  "id": "q384",
+  "a": "cereal shaped like tiny planets",
+  "ea": "🪐",
+  "b": "pancakes shaped like puzzle blocks",
+  "eb": "🧩"
+ },
+ {
+  "id": "q385",
+  "a": "turn into a cloud for five minutes",
+  "ea": "☁️",
+  "b": "turn into a statue for one hour",
+  "eb": "🗿"
+ },
+ {
+  "id": "q386",
+  "a": "ride a train across a cloud bridge",
+  "ea": "🚆",
+  "b": "ride a boat across a lava river",
+  "eb": "⛵"
+ },
+ {
+  "id": "q387",
+  "a": "lockers with micro arcades inside",
+  "ea": "🕹️",
+  "b": "desks with ice cream bars inside",
+  "eb": "🍦"
+ },
+ {
+  "id": "q388",
+  "a": "double jump anywhere in real life",
+  "ea": "👟",
+  "b": "infinite stamina when running",
+  "eb": "🏃"
+ },
+ {
+  "id": "q389",
+  "a": "pet squirrel that delivers mail",
+  "ea": "🐿️",
+  "b": "pet owl that guards your room",
+  "eb": "🦉"
+ },
+ {
+  "id": "q390",
+  "a": "free snacks from any arcade game",
+  "ea": "🍿",
+  "b": "free rides on any city bus forever",
+  "eb": "🚌"
+ },
+ {
+  "id": "q391",
+  "a": "jacket that adjusts temperature",
+  "ea": "🧥",
+  "b": "backpack that recharges devices",
+  "eb": "🎒"
+ },
+ {
+  "id": "q392",
+  "a": "autumn leaves glow in neon pink",
+  "ea": "🍂",
+  "b": "spring flowers chime like bells",
+  "eb": "🌸"
+ },
+ {
+  "id": "q393",
+  "a": "shoelaces that change color weekly",
+  "ea": "👟",
+  "b": "shirt patterns that change daily",
+  "eb": "👕"
+ },
+ {
+  "id": "q394",
+  "a": "burger bun made of garlic bread",
+  "ea": "🧄",
+  "b": "pizza crust filled with mac cheese",
+  "eb": "🧀"
+ },
+ {
+  "id": "q395",
+  "a": "summon soft pillows from thin air",
+  "ea": "🛏️",
+  "b": "summon lanterns in the dark",
+  "eb": "🏮"
+ },
+ {
+  "id": "q396",
+  "a": "spend a week in a giant hedge maze",
+  "ea": "🧱",
+  "b": "spend a week on a sky fortress",
+  "eb": "🏰"
+ },
+ {
+  "id": "q397",
+  "a": "math tests replaced by board games",
+  "ea": "🎲",
+  "b": "science tests replaced by robots",
+  "eb": "🤖"
+ },
+ {
+  "id": "q398",
+  "a": "play retro games on phone screen",
+  "ea": "📱",
+  "b": "play modern games on a wrist watch",
+  "eb": "⌚"
+ },
+ {
+  "id": "q399",
+  "a": "feed a gentle baby llama",
+  "ea": "🦙",
+  "b": "feed a cheerful sea otter",
+  "eb": "🦦"
+ },
+ {
+  "id": "q400",
+  "a": "get a shiny quarter every step",
+  "ea": "🪙",
+  "b": "get a crisp dollar every minute",
+  "eb": "💵"
+ },
+ {
+  "id": "q401",
+  "a": "microwave bakes pizza in 3 seconds",
+  "ea": "🍕",
+  "b": "freezer turns juice to ice in 1s",
+  "eb": "🧊"
+ },
+ {
+  "id": "q402",
+  "a": "summer breeze plays soft chimes",
+  "ea": "🎐",
+  "b": "winter wind hums cozy lullabies",
+  "eb": "🌬️"
+ },
+ {
+  "id": "q403",
+  "a": "doorbells play your favorite song",
+  "ea": "🔔",
+  "b": "light switches sparkle like stars",
+  "eb": "✨"
+ },
+ {
+  "id": "q404",
+  "a": "ice cream that tastes like popcorn",
+  "ea": "🍿",
+  "b": "potato chips that taste like cake",
+  "eb": "🎂"
+ },
+ {
+  "id": "q405",
+  "a": "jump onto roofs like a superhero",
+  "ea": "🦸",
+  "b": "slide on ground like an ice skater",
+  "eb": "⛸️"
+ },
+ {
+  "id": "q406",
+  "a": "sleep inside a cozy snowy yurt",
+  "ea": "⛺",
+  "b": "sleep inside a bamboo treehouse",
+  "eb": "🎋"
+ },
+ {
+  "id": "q407",
+  "a": "recess lasts for three full hours",
+  "ea": "⏳",
+  "b": "school day is only three hours long",
+  "eb": "⏰"
+ },
+ {
+  "id": "q408",
+  "a": "unlock all retro console games",
+  "ea": "🎮",
+  "b": "unlock all PC simulator games",
+  "eb": "🖥️"
+ },
+ {
+  "id": "q409",
+  "a": "swim with glowing ocean jellyfish",
+  "ea": "🪼",
+  "b": "walk with wild mountain goats",
+  "eb": "🐐"
+ },
+ {
+  "id": "q410",
+  "a": "get $5 every time you solve puzzle",
+  "ea": "🧩",
+  "b": "get $20 every time you read a book",
+  "eb": "📚"
+ },
+ {
+  "id": "q411",
+  "a": "smart pen draws perfect circles",
+  "ea": "🖊️",
+  "b": "smart ruler measures anything fast",
+  "eb": "📏"
+ },
+ {
+  "id": "q412",
+  "a": "snowflakes shine in seven colors",
+  "ea": "❄️",
+  "b": "sun rays look like golden ribbons",
+  "eb": "☀️"
+ },
+ {
+  "id": "q413",
+  "a": "walk on clouds instead of stairs",
+  "ea": "☁️",
+  "b": "slide on rainbow ramps down hills",
+  "eb": "🌈"
  }
 ]
