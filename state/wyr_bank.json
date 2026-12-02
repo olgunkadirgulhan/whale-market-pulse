@@ -2889,5 +2889,278 @@
   "ea": "☁️",
   "b": "slide on rainbow ramps down hills",
   "eb": "🌈"
+ },
+ {
+  "id": "q414",
+  "a": "eat soup with a chocolate spoon",
+  "ea": "🍫",
+  "b": "eat pizza with a pretzel crust",
+  "eb": "🍕"
+ },
+ {
+  "id": "q415",
+  "a": "glow blue when you tell a joke",
+  "ea": "💡",
+  "b": "sparkle when you laugh out loud",
+  "eb": "✨"
+ },
+ {
+  "id": "q416",
+  "a": "fly in a hot air balloon forever",
+  "ea": "🎈",
+  "b": "sail on a glowing crystal boat",
+  "eb": "⛵"
+ },
+ {
+  "id": "q417",
+  "a": "school library with a secret slide",
+  "ea": "📚",
+  "b": "school roof with a giant telescope",
+  "eb": "🔭"
+ },
+ {
+  "id": "q418",
+  "a": "play video games on a waterbed",
+  "ea": "🎮",
+  "b": "play board games in a hammock",
+  "eb": "🎲"
+ },
+ {
+  "id": "q419",
+  "a": "have a pet parrot that sings pop",
+  "ea": "🦜",
+  "b": "have a pet dog that plays piano",
+  "eb": "🐶"
+ },
+ {
+  "id": "q420",
+  "a": "earn $10 every time you do a flip",
+  "ea": "🤸",
+  "b": "earn $5 every time you whistle",
+  "eb": "🎵"
+ },
+ {
+  "id": "q421",
+  "a": "smart glasses that translate cats",
+  "ea": "👓",
+  "b": "smart watch that predicts traffic",
+  "eb": "⌚"
+ },
+ {
+  "id": "q422",
+  "a": "winter snow made of cotton candy",
+  "ea": "❄️",
+  "b": "summer rain made of lemonade",
+  "eb": "☀️"
+ },
+ {
+  "id": "q423",
+  "a": "always wear neon green sneakers",
+  "ea": "👟",
+  "b": "always wear a bright orange hat",
+  "eb": "🧢"
+ },
+ {
+  "id": "q424",
+  "a": "popcorn that tastes like berry",
+  "ea": "🍿",
+  "b": "ice cream that tastes like bacon",
+  "eb": "🍨"
+ },
+ {
+  "id": "q425",
+  "a": "talk to birds through telepathy",
+  "ea": "🐦",
+  "b": "see through solid wooden doors",
+  "eb": "🚪"
+ },
+ {
+  "id": "q426",
+  "a": "vacation in a hidden cloud city",
+  "ea": "☁️",
+  "b": "vacation in a giant tree resort",
+  "eb": "🌴"
+ },
+ {
+  "id": "q427",
+  "a": "desks made of soft beanbags",
+  "ea": "🛋️",
+  "b": "chairs that swing from ceiling",
+  "eb": "🪑"
+ },
+ {
+  "id": "q428",
+  "a": "spawn a cozy camp in any game",
+  "ea": "⛺",
+  "b": "fast travel anywhere in any game",
+  "eb": "🚀"
+ },
+ {
+  "id": "q429",
+  "a": "teach a koala to play chess",
+  "ea": "🐨",
+  "b": "teach a penguin to ice skate",
+  "eb": "🐧"
+ },
+ {
+  "id": "q430",
+  "a": "free tablet upgrades every year",
+  "ea": "📱",
+  "b": "free game consoles every 5 years",
+  "eb": "🕹️"
+ },
+ {
+  "id": "q431",
+  "a": "solar powered flying backpack",
+  "ea": "🎒",
+  "b": "wind powered hover surfboard",
+  "eb": "🏄"
+ },
+ {
+  "id": "q432",
+  "a": "always speak in a booming voice",
+  "ea": "📢",
+  "b": "always walk with a side hop",
+  "eb": "🚶"
+ },
+ {
+  "id": "q433",
+  "a": "pancakes shaped like video games",
+  "ea": "🥞",
+  "b": "waffles shaped like rocket ships",
+  "eb": "🧇"
+ },
+ {
+  "id": "q434",
+  "a": "turn water into fruit punch",
+  "ea": "🧃",
+  "b": "turn rocks into smooth marble",
+  "eb": "🪨"
+ },
+ {
+  "id": "q435",
+  "a": "explore a planet made of ice",
+  "ea": "🪐",
+  "b": "explore a planet made of jungle",
+  "eb": "🌿"
+ },
+ {
+  "id": "q436",
+  "a": "history taught by time travelers",
+  "ea": "⏳",
+  "b": "science taught by wild wizards",
+  "eb": "🧙"
+ },
+ {
+  "id": "q437",
+  "a": "have a real mini health meter",
+  "ea": "❤️",
+  "b": "have a real mini inventory grid",
+  "eb": "🎒"
+ },
+ {
+  "id": "q438",
+  "a": "a pet turtle that runs fast",
+  "ea": "🐢",
+  "b": "a pet rabbit that swims deep",
+  "eb": "🐰"
+ },
+ {
+  "id": "q439",
+  "a": "win a lifetime supply of tacos",
+  "ea": "🌮",
+  "b": "win a lifetime supply of sushi",
+  "eb": "🍣"
+ },
+ {
+  "id": "q440",
+  "a": "3D holographic phone calls",
+  "ea": "📞",
+  "b": "instant voice translators in ears",
+  "eb": "🎧"
+ },
+ {
+  "id": "q441",
+  "a": "autumn leaves smell like vanilla",
+  "ea": "🍂",
+  "b": "spring rain smells like mint",
+  "eb": "🌧️"
+ },
+ {
+  "id": "q442",
+  "a": "hair changes color with weather",
+  "ea": "💇",
+  "b": "shoes change color with music",
+  "eb": "👟"
+ },
+ {
+  "id": "q443",
+  "a": "spaghetti made of fruit gummy",
+  "ea": "🍝",
+  "b": "tacos filled with sweet ice cream",
+  "eb": "🌮"
+ },
+ {
+  "id": "q444",
+  "a": "teleport 5 feet in any direction",
+  "ea": "⚡",
+  "b": "hover 2 inches off the ground",
+  "eb": "🦅"
+ },
+ {
+  "id": "q445",
+  "a": "sail a ship across a sea of clouds",
+  "ea": "⛵",
+  "b": "hike through a forest of crystals",
+  "eb": "💎"
+ },
+ {
+  "id": "q446",
+  "a": "recess in a giant laser tag arena",
+  "ea": "🎯",
+  "b": "recess in an indoor water park",
+  "eb": "🏊"
+ },
+ {
+  "id": "q447",
+  "a": "gold custom gaming controller",
+  "ea": "🎮",
+  "b": "arcade joystick built into desk",
+  "eb": "🕹️"
+ },
+ {
+  "id": "q448",
+  "a": "feed a giraffe from your balcony",
+  "ea": "🦒",
+  "b": "feed a dolphin from a sailboat",
+  "eb": "🐬"
+ },
+ {
+  "id": "q449",
+  "a": "smart closet that irons clothes",
+  "ea": "👔",
+  "b": "smart kitchen that chops veggies",
+  "eb": "🥗"
+ },
+ {
+  "id": "q450",
+  "a": "every pen you touch writes rainbow",
+  "ea": "🖊️",
+  "b": "every paper you touch never tears",
+  "eb": "📄"
+ },
+ {
+  "id": "q451",
+  "a": "cheesy pizza with chocolate sauce",
+  "ea": "🍕",
+  "b": "crispy fries dipped in strawberry",
+  "eb": "🍟"
+ },
+ {
+  "id": "q452",
+  "a": "speak fluently to marine animals",
+  "ea": "🐋",
+  "b": "understand what jungle birds say",
+  "eb": "🦜"
  }
 ]
