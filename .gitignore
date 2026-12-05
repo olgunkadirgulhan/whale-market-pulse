@@ -9,3 +9,7 @@ public/weekly-coin-*.png
 .env
 .env.local
 *.log
+story/work/
+story/out/
+story/parts/
+__pycache__/

@@ -1,0 +1,344 @@
+{
+ "id": "test-tower",
+ "duration": 34.67,
+ "flash": 2.8,
+ "set": {
+  "kind": "tower",
+  "lean": [
+   [
+    0.1,
+    0.0
+   ],
+   [
+    5.63,
+    0.0
+   ],
+   [
+    8.25,
+    2.5
+   ],
+   [
+    16.7,
+    4.5
+   ],
+   [
+    24.75,
+    4.0
+   ]
+  ],
+  "levels": [
+   [
+    0,
+    3.0
+   ],
+   [
+    13.75,
+    3.0
+   ],
+   [
+    16.7,
+    8.0
+   ]
+  ],
+  "sink": [
+   [
+    8.25,
+    0.4
+   ]
+  ],
+  "curve": 0,
+  "soil": 22.43,
+  "cables": [
+   19.2,
+   26.75
+  ]
+ },
+ "shots": [
+  {
+   "t": 0.0,
+   "light": "day",
+   "cams": [
+    {
+     "t": 0.0,
+     "preset": "wide",
+     "side": 1
+    }
+   ],
+   "dof": 0,
+   "cast": []
+  },
+  {
+   "t": 2.8,
+   "light": "day",
+   "cams": [
+    {
+     "t": 2.8,
+     "preset": "top_close",
+     "side": 1
+    }
+   ],
+   "dof": 12,
+   "cast": [
+    {
+     "who": "builder",
+     "n": 3,
+     "expr": "grin",
+     "at": [
+      0,
+      -10
+     ],
+     "onTower": 21,
+     "spacing": 2.4,
+     "prop": "hammer"
+    }
+   ]
+  },
+  {
+   "t": 5.53,
+   "light": "day",
+   "cams": [
+    {
+     "t": 5.53,
+     "preset": "top_tight",
+     "side": 1
+    }
+   ],
+   "dof": 13,
+   "cast": [
+    {
+     "who": "builder",
+     "n": 3,
+     "expr": "grin",
+     "at": [
+      0,
+      -10
+     ],
+     "onTower": 21,
+     "spacing": 2.4,
+     "react": [
+      [
+       7.6,
+       "shock"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": 8.15,
+   "light": "day",
+   "cams": [
+    {
+     "t": 8.15,
+     "preset": "ground_low",
+     "side": 1,
+     "at": [
+      0,
+      -10
+     ]
+    }
+   ],
+   "dof": 5,
+   "cast": [
+    {
+     "who": "builder",
+     "n": 2,
+     "expr": "nervous",
+     "at": [
+      0,
+      -10
+     ]
+    }
+   ]
+  },
+  {
+   "t": 10.47,
+   "light": "day",
+   "cams": [
+    {
+     "t": 10.47,
+     "preset": "crowd_wide",
+     "side": 1
+    }
+   ],
+   "dof": 0,
+   "cast": [
+    {
+     "march": {
+      "t0": 10.47,
+      "at": [
+       6,
+       -16
+      ],
+      "dir": -1,
+      "n": 10,
+      "expr": "smile"
+     }
+    }
+   ]
+  },
+  {
+   "t": 13.65,
+   "light": "day",
+   "cams": [
+    {
+     "t": 13.65,
+     "preset": "aerial",
+     "side": 1
+    }
+   ],
+   "dof": 0,
+   "cast": []
+  },
+  {
+   "t": 16.6,
+   "light": "golden",
+   "cams": [
+    {
+     "t": 16.6,
+     "preset": "tele_top",
+     "side": 1
+    }
+   ],
+   "dof": 0,
+   "cast": [],
+   "xfade": 8
+  },
+  {
+   "t": 19.1,
+   "light": "golden",
+   "cams": [
+    {
+     "t": 19.1,
+     "preset": "ground_group",
+     "side": 1,
+     "at": [
+      -12,
+      -9
+     ]
+    }
+   ],
+   "dof": 12,
+   "cast": [
+    {
+     "who": "engineer",
+     "n": 4,
+     "expr": "stern",
+     "at": [
+      -12,
+      -9
+     ]
+    }
+   ]
+  },
+  {
+   "t": 22.33,
+   "light": "golden",
+   "cams": [
+    {
+     "t": 22.33,
+     "preset": "base_close",
+     "side": 1,
+     "at": [
+      -12,
+      -9
+     ]
+    }
+   ],
+   "dof": 7,
+   "cast": [
+    {
+     "who": "engineer",
+     "n": 3,
+     "expr": "nervous",
+     "at": [
+      -12,
+      -9
+     ],
+     "prop": "hammer"
+    }
+   ]
+  },
+  {
+   "t": 24.65,
+   "light": "golden",
+   "cams": [
+    {
+     "t": 24.65,
+     "preset": "low_hero",
+     "side": 1
+    }
+   ],
+   "dof": 0,
+   "cast": [
+    {
+     "who": "engineer",
+     "n": 4,
+     "expr": "relief",
+     "at": [
+      -12,
+      -9
+     ],
+     "react": [
+      [
+       26.71,
+       "grin"
+      ]
+     ],
+     "wave": true
+    }
+   ]
+  },
+  {
+   "t": 27.63,
+   "light": "golden",
+   "cams": [
+    {
+     "t": 27.63,
+     "preset": "ground_group",
+     "side": 1,
+     "at": [
+      1.6,
+      -30
+     ]
+    }
+   ],
+   "dof": 12,
+   "cast": [
+    {
+     "who": "tourist",
+     "n": 3,
+     "expr": "laugh",
+     "at": [
+      1.6,
+      -30
+     ],
+     "wave": true
+    }
+   ]
+  },
+  {
+   "t": 30.38,
+   "light": "golden",
+   "cams": [
+    {
+     "t": 30.38,
+     "preset": "finale_crane",
+     "side": 1
+    }
+   ],
+   "dof": 0,
+   "cast": [
+    {
+     "who": "tourist",
+     "n": 3,
+     "expr": "grin",
+     "at": [
+      1.6,
+      -30
+     ]
+    }
+   ]
+  }
+ ]
+}

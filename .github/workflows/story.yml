@@ -1,0 +1,103 @@
+name: story
+# 2026-12-05: cartoon 3D gerçek tarih/bilim hikâyeleri (story/make_story.py + genel motor story/src/videos/engine).
+# write (Gemini hikâye, tekrar yok: state/story_bank.json) → 10 parça paralel CPU render → birleştir + ses + yükle.
+# ZAMANLAMA KAPALI: ilk videolar kullanıcı onayından sonra 'schedule' açılacak (günde 2). upload=false → sadece artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      upload: { type: boolean, default: false }
+permissions:
+  contents: write
+concurrency:
+  group: story
+  cancel-in-progress: false
+jobs:
+  write:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      frames: ${{ steps.s.outputs.frames }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install -q numpy scipy requests edge-tts Pillow
+      - id: s
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python story/make_story.py all
+          python story/audio/story_audio.py story/work/plan.json story/work/voice.wav story/work/mix.wav
+          echo "frames=$(python -c "import json;print(round(json.load(open('story/src/videos/engine/spec.json'))['duration']*30))")" >> $GITHUB_OUTPUT
+          cp story/src/videos/engine/spec.json story/work/
+      - uses: actions/upload-artifact@v4
+        with: { name: story-work, path: story/work, retention-days: 7 }
+
+  render:
+    needs: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: true
+      matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
+    defaults: { run: { working-directory: story } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: story-work, path: story/work }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: story/package-lock.json }
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: cp work/spec.json src/videos/engine/spec.json && npm ci --no-audit --no-fund
+      - run: |
+          N=${{ needs.write.outputs.frames }}; P=${{ matrix.part }}
+          A=$(( N * P / 10 )); B=$(( N * (P + 1) / 10 - 1 ))
+          npx remotion render src/index.ts EngineShort out/p$P.mp4 --frames=$A-$B --scale=1 --gl=swangle \
+            --concurrency=$(nproc) --timeout=240000 --crf=18 --log=error
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ matrix.part }}", path: "story/out/p${{ matrix.part }}.mp4", retention-days: 3 }
+
+  publish:
+    needs: [write, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: story-work, path: story/work }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "part-*", path: story/parts, merge-multiple: true }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install -q requests google-api-python-client google-auth Pillow numpy
+      - run: |
+          cd story
+          for i in 0 1 2 3 4 5 6 7 8 9; do echo "file 'parts/p$i.mp4'"; done > parts/list.txt
+          ffmpeg -y -loglevel error -f concat -safe 0 -i parts/list.txt -i work/mix.wav -map 0:v -map 1:a \
+            -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart work/final.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 work/final.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: story-final, path: "story/work/final.mp4\nstory/work/captions.srt\nstory/work/story.json", retention-days: 14 }
+      - if: inputs.upload
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python - <<'EOF'
+          import json, datetime, subprocess, shortkit as K
+          s = json.load(open('story/work/story.json'))
+          pa = (datetime.datetime.utcnow() + datetime.timedelta(minutes=20)).strftime('%Y-%m-%dT%H:%M:%SZ')
+          desc = s['description'] + '\n\nSources:\n' + '\n'.join(s.get('sources', []))
+          vid = K.upload('story/work/final.mp4', s['title'] + ' #shorts', desc, s.get('tags', []), pa, category='27')
+          try:
+              K.yt_client().captions().insert(part='snippet', body={'snippet': {'videoId': vid, 'language': 'en', 'name': 'English'}},
+                  media_body='story/work/captions.srt').execute()
+          except Exception as e: print('caption upload failed:', e)
+          subprocess.run(['python', 'story/make_story.py', 'record', '--video', vid], check=True)
+          print('uploaded', vid)
+          EOF
+          git config user.name "story-bot"; git config user.email "story-bot@users.noreply.github.com"
+          git add state/story_bank.json && git commit -m "story: kayıt $(date -u +%F-%H%M)" && git pull --rebase -q && git push
