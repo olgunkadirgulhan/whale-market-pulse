@@ -1,0 +1,17 @@
+name: story-test
+# 2026-12-05: cartoon 3D story formatı — GitHub CPU (swangle) render süresi testi. Yükleme YOK.
+on: workflow_dispatch
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults: { run: { working-directory: story } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-color-emoji
+      - run: npm i --no-audit --no-fund
+      - run: nproc; time npx remotion render src/index.ts WobblyBase out/t.mp4 --frames=130-279 --scale=1 --gl=swangle --concurrency=$(nproc) --timeout=240000 --log=error
+      - uses: actions/upload-artifact@v4
+        with: { name: story-test, path: story/out/t.mp4, retention-days: 3 }
