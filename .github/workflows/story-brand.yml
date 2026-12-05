@@ -1,0 +1,24 @@
+name: story-brand
+# Hikâye kanalı: banner + açıklama (story_brand.py), elle çalıştırılır
+on:
+  workflow_dispatch:
+jobs:
+  brand:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q Pillow numpy google-api-python-client google-auth requests
+      - env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          BRAND_DESC: "True stories from history and science, told as 1-minute cartoons. 🏛️🔬\n\nWhy does the Leaning Tower of Pisa lean? Why did a brand-new bridge start to wobble? Every Short tells one real story — what happened, why, and how people fixed it.\n\n2 new stories every day. Subscribe and learn something surprising in 60 seconds!"
+          BRAND_KW: "history,science,history shorts,science shorts,true stories,cartoon history,engineering,fun facts,animated history,learn"
+        run: python story_brand.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: banner, path: story/work_banner.jpg, if-no-files-found: ignore }
