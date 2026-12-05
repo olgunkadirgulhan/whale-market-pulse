@@ -1,8 +1,11 @@
 name: story
 # 2026-12-05: cartoon 3D gerçek tarih/bilim hikâyeleri (story/make_story.py + genel motor story/src/videos/engine).
 # write (Gemini hikâye, tekrar yok: state/story_bank.json) → 10 parça paralel CPU render → birleştir + ses + yükle.
-# ZAMANLAMA KAPALI: ilk videolar kullanıcı onayından sonra 'schedule' açılacak (günde 2). upload=false → sadece artifact.
+# 12-05 AÇILDI (kullanıcı): günde 2 otomatik yükleme (ABD öğlen + akşam). Elle çalıştırmada upload=false → sadece artifact.
 on:
+  schedule:
+    - cron: "7 15 * * *"
+    - cron: "7 23 * * *"
   workflow_dispatch:
     inputs:
       upload: { type: boolean, default: false }
@@ -81,7 +84,7 @@ jobs:
           ffprobe -v error -show_entries format=duration -of csv=p=0 work/final.mp4
       - uses: actions/upload-artifact@v4
         with: { name: story-final, path: "story/work/final.mp4\nstory/work/captions.srt\nstory/work/story.json", retention-days: 14 }
-      - if: inputs.upload
+      - if: inputs.upload || github.event_name == 'schedule'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
