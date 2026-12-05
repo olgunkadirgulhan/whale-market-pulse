@@ -74,8 +74,9 @@ jobs:
       - run: pip install -q requests google-api-python-client google-auth Pillow numpy
       - run: |
           cd story
-          for i in 0 1 2 3 4 5 6 7 8 9; do echo "file 'parts/p$i.mp4'"; done > parts/list.txt
-          ffmpeg -y -loglevel error -f concat -safe 0 -i parts/list.txt -i work/mix.wav -map 0:v -map 1:a \
+          ls -la parts work
+          for i in 0 1 2 3 4 5 6 7 8 9; do echo "file '$PWD/parts/p$i.mp4'"; done > work/list.txt
+          ffmpeg -y -loglevel error -f concat -safe 0 -i work/list.txt -i work/mix.wav -map 0:v -map 1:a \
             -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart work/final.mp4
           ffprobe -v error -show_entries format=duration -of csv=p=0 work/final.mp4
       - uses: actions/upload-artifact@v4
@@ -98,6 +99,8 @@ jobs:
           except Exception as e: print('caption upload failed:', e)
           subprocess.run(['python', 'story/make_story.py', 'record', '--video', vid], check=True)
           print('uploaded', vid)
+          ch = K.yt_client().channels().list(part='snippet', mine=True).execute()['items'][0]['snippet']['title']
+          print('CHANNEL_TITLE', ch)
           EOF
           git config user.name "story-bot"; git config user.email "story-bot@users.noreply.github.com"
           git add state/story_bank.json && git commit -m "story: kayıt $(date -u +%F-%H%M)" && git pull --rebase -q && git push
