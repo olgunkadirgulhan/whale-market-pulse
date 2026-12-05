@@ -11,6 +11,8 @@ import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
 import { NOINK } from "./ink";
 import { PisaSet } from "./pisa_set";
+import { BalloonSet, ShipSet } from "./sets";
+import { KIND } from "./story";
 import { Pool, Actor, Fx, stage, snapFx, splashFx, creakFx, SIGN_AT, SU_SWING } from "./cast";
 import { FPS, D0, SHOTS, PARK, ANCHOR, SNAP, camAt, bridgeState, deckY, dropW, shapeZ, snapEnd, front, BridgeState, V3, smooth, FOREGROUND, ShotDef } from "./story";
 
@@ -90,7 +92,7 @@ type Mats = Record<string, THREE.Material>;
 
 export class World {
   root = new THREE.Group();
-  private pisa!: PisaSet;
+  private pisa!: PisaSet; private extra: { update: (t: number) => void } | null = null;
   private pool = new Pool();
   private actors: Actor[] = [];
   private fxs: Fx[] = [];
@@ -220,6 +222,8 @@ export class World {
     b.build(R);
     buildTown(R, kit, sightLines());
     this.pisa = new PisaSet(); R.add(this.pisa.root);
+    if (KIND === "balloon") { const b = new BalloonSet(); R.add(b.root); this.extra = b; }
+    if (KIND === "ship") { const sh = new ShipSet(); R.add(sh.root); this.extra = sh; }
 
     // water: its own mesh so the ripples can drift
     // river: depression-angle gradient + sparse marks (textures.md 5.2 #4), sun visibility captured for the bridge shadow
@@ -402,7 +406,7 @@ export class World {
     for (const g of this.fgs) g.o.visible = f >= g.a && f < g.b && g.a < s.b && g.b > s.a;
     // ---- bridge ----
     this.poseBridge(b, t, tau, id);
-    this.sign.visible = id >= 14;
+    this.sign.visible = false;
     for (const sm of this.smoke) {
       const u = (t * 0.11 + sm.k) % 1, sz = 3 + u * 9;
       sm.m.position.set(sm.top[0] - u * 18, sm.top[1] + u * 13 + u * u * 4, sm.top[2] + u * 3);
@@ -412,7 +416,7 @@ export class World {
     // ---- cast + effects ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = stage(id, t, b, { pos: cam.position, right });
-    this.pisa.update(t);
+    this.pisa.update(t); this.extra?.update(t);
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const tint = s.light === "golden" ? "#ffcf9e" : "#ffffff";
     let ai = 0;

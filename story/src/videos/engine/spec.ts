@@ -17,8 +17,12 @@ export type CastSpec =
       look?: number; prop?: "hammer"; wave?: boolean; mode?: "stand" | "sit" }
   | { march: { t0: number; at: [number, number]; dir: 1 | -1; n: number; expr: ExprName; react?: [number, ExprName][] } };
 export type ShotSpec = { t: number; light?: "day" | "golden"; xfade?: number; dof?: number; cams: CamSpec[]; cast?: CastSpec[] };
-export type SetSpec = { kind: "tower"; lean: Key[]; levels: Key[]; sink?: Key[]; concrete?: number; soil?: number; cables?: [number, number];
-  levelH?: number[]; curve?: number };
+export type SetKind = "tower" | "balloon" | "ship" | "bridge";
+/** one set per video. tower: lean/levels/sink/concrete/soil/cables. balloon: alt (m), drift (m), inflate (0..1), fire [from,to][].
+ *  ship: roll (deg), sink (m, 0 = afloat, ~8 = gone), sails (0..1). bridge: bounce (m, wobble amplitude), drop (0..1 collapse). */
+export type SetSpec = { kind: SetKind; lean?: Key[]; levels?: Key[]; sink?: Key[]; concrete?: number; soil?: number; cables?: [number, number];
+  levelH?: number[]; curve?: number; alt?: Key[]; drift?: Key[]; inflate?: Key[]; fire?: [number, number][]; roll?: Key[]; sails?: Key[];
+  bounce?: Key[]; drop?: Key[]; hull?: string; stripes?: string[] };
 export type Spec = { id: string; duration: number; flash?: number; set: SetSpec; shots: ShotSpec[] };
 
 export const SPEC = RAW as unknown as Spec;

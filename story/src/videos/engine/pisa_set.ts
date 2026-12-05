@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { Batch, lam, house, addVeg, V } from "./build";
 import { ctex, grassHD, rep, roofHD } from "./paint";
-import { TB, LEVEL_H, CURVE, tiltDeg, levelsAt, sinkAt, concreteAt, soilAt, cablesOn, towerPoint, MATTRESS, clamp01, easeOut } from "./story";
+import { KIND, TB, LEVEL_H, CURVE, tiltDeg, levelsAt, sinkAt, concreteAt, soilAt, cablesOn, towerPoint, MATTRESS, clamp01, easeOut } from "./story";
 
 const MARBLE = "#efe9dc", MARBLE_D = "#ddd3bf", HOLE = "#4b4658";
 
@@ -155,20 +155,21 @@ export class PisaSet {
     // ---- mattress (the analogy, on the lawn) ----
     const M = MATTRESS;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.32, 1.7), lam("bedFrame", () => ({ color: "#8a5a3c" })));
-    frame.position.set(M[0], 0.16, M[2]); frame.castShadow = true; R.add(frame);
+    frame.position.set(M[0], 0.16, M[2]); frame.castShadow = true; frame.userData.bed = 1; R.add(frame);
     const mg = new THREE.BoxGeometry(2.1, 0.34, 1.55, 28, 2, 14);
     this.mat = new THREE.Mesh(mg, lam("mattress", () => ({ map: rep(stripes(), 3, 2) })));
     this.mat.position.set(M[0], 0.32 + 0.17, M[2]); this.mat.castShadow = true; this.mat.receiveShadow = true; R.add(this.mat);
     this.matBase = Float32Array.from(mg.attributes.position.array as ArrayLike<number>);
     const pillow = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 10), lam("pillow", () => ({ color: "#ffffff" })));
-    pillow.scale.set(0.6, 0.35, 1.3); pillow.position.set(M[0] - 0.75, 0.72, M[2]); R.add(pillow);
+    pillow.scale.set(0.6, 0.35, 1.3); pillow.position.set(M[0] - 0.75, 0.72, M[2]); pillow.userData.bed = 1; R.add(pillow);
   }
 
   /** mattress dip under the sitter (the near-right edge), 0..1 */
   static dip = (t: number) => clamp01((t - 41.4) / 1.4) * 0.55 + clamp01((t - 43.6) / 1.6) * 0.45;
 
   update(t: number) {
-    // tower lean, sink, curve and growth
+    // tower lean, sink, curve and growth (the tower only exists in the 'tower' set; the piazza stays for the balloon)
+    this.tower.visible = KIND === "tower"; this.mat.visible = false; this.mat.parent?.children.forEach((o) => { if (o.userData.bed) o.visible = false; });
     this.tower.rotation.z = -(tiltDeg(t) * Math.PI) / 180;
     this.tower.position.y = -sinkAt(t);
     const n = levelsAt(t);
@@ -179,7 +180,7 @@ export class PisaSet {
       L.g.rotation.z = i >= 3 ? -(CURVE * Math.PI) / 180 * k : 0;
     });
     // scaffold round the top of the newest finished level while building
-    const building = t < 6.6 || (t > 20.6 && t < 26.4);
+    const building = KIND === "tower" && (levelsAt(t) % 1 > 0.001 || levelsAt(t + 2) > levelsAt(t) + 0.001);
     this.scaffold.visible = building;
     if (building) {
       const top = Math.min(LEVEL_H.length - 1, Math.max(2, Math.floor(n - 1e-3)));

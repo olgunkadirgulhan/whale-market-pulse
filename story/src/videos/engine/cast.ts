@@ -8,7 +8,7 @@ import {
   Pen, bodyFront, bodySide, swingKid, soldier, townsfolk, OFFICER, KID, PARENT, fxNote, fxBurst, fxSplash, fxStars, fxCreak, fxRing, fxBlob, fxShadow, fxContact, fxPlank, fxDrum,
   Outfit, Expr, FrontOpts, SideOpts, SKINS, INK,
 } from "./toon";
-import { TB, towerPoint, tiltDeg } from "./story";
+import { TB, tiltDeg, FRAME, ground, KIND } from "./story";
 import { SPEC } from "./spec";
 import {
   FPS, D0, FILES, ROW_GAP, COUNT, PARK, SHOTS, SNAP, DROP0, DROP1, DROP_H, V3, front, marchPhase, stomp, deckY, dropW, dropU, shapeZ,
@@ -496,15 +496,15 @@ const marchers = (out: Stage, cam: CamInfo, t: number, t0: number, x0: number, d
     const file = i % 2, row = i >> 1, x = x0 + dir * (1.6 * (t - t0) - row * 1.35), z = z0 - file * 1.3;
     const phase = q(marchPhase(t + file * 0.02), 120), view = viewOf(cam, x, z, dir, 0);
     const who: Who = { i: i + 300, o: WARRIOR[i % 4], okey: `w${i % 4}` };
-    out.places.push(person(cam, who, x, 0, z, view, { mode: "march", phase, expr, blink: lidAt(t, i + 300) },
+    out.places.push(person(cam, who, x, FRAME.gy, z, view, { mode: "march", phase, expr, blink: lidAt(t, i + 300) },
       { mode: "march", phase, expr, stomp: 0.9, stride: view.fs, blink: lidAt(t, i + 300) }));
-    blob(out, x, 0, z);
+    blob(out, x, FRAME.gy, z);
   }
 };
 
 const OUTFITS: Record<string, Outfit[]> = { builder: BUILDER, old: OLD, official: [OFFICIAL], warrior: WARRIOR, engineer: ENGINEER, tourist: TOURIST };
 const marchSpec = (out: Stage, cam: CamInfo, t: number, m: { t0: number; at: [number, number]; dir: 1 | -1; n: number; expr: Expr }) =>
-  marchers(out, cam, t, m.t0, X0 + m.at[0], m.dir, Z0 + m.at[1], m.n, m.expr);
+  marchers(out, cam, t, m.t0, ground(m.at[0], 0)[0], m.dir, ground(0, m.at[1])[2], m.n, m.expr);
 /** the cast of one shot, straight from the spec: groups stand at [dx, dz] from the set origin (or on the tower at onTower m) */
 const specStage = (id: number, t: number, cam: CamInfo, out: Stage) => {
   (SPEC.shots[id - 1].cast ?? []).forEach((c, gi) => {
@@ -515,9 +515,10 @@ const specStage = (id: number, t: number, cam: CamInfo, out: Stage) => {
       const fo: FrontOpts = { expr: ex, look: c.look ?? 0, blink: lidAt(t, i), mode: c.mode ?? "stand",
         prop: c.prop === "hammer" ? ["hammer", q((t * 2 + k * 0.45) % 1, 12)] : null, wave: c.wave ? q(Math.sin(t * 7 + k), 20) : undefined };
       if (c.onTower != null) {
-        const [x, y, z] = towerPoint(c.onTower, t, dx * 0.85, -5.7 + Math.abs(dx) * 0.25);
-        stand(out, cam, i, pal[k % pal.length], `${c.who}${k % pal.length}`, x, y + 0.28, z, { ...fo, tilt: -Math.min(14, tiltDeg(t) * 4) }, 1, false);
-      } else stand(out, cam, i, pal[k % pal.length], `${c.who}${k % pal.length}`, X0 + c.at[0] + dx, 0, Z0 + c.at[1] - (k % 2) * 0.4 + hh(k, gi) * 0.3, fo);
+        const [x, y, z] = FRAME.top(c.onTower, t, dx * 0.85, -5.7 + Math.abs(dx) * 0.25);
+        stand(out, cam, i, pal[k % pal.length], `${c.who}${k % pal.length}`, x, y + 0.28, z, { ...fo, tilt: KIND === "tower" ? -Math.min(14, tiltDeg(t) * 4) : 0 }, 1, false);
+      } else { const [x, y, z] = ground(c.at[0] + dx, c.at[1] - (k % 2) * 0.4 + hh(k, gi) * 0.3);
+        stand(out, cam, i, pal[k % pal.length], `${c.who}${k % pal.length}`, x, y, z, fo); }
     }
   });
 };

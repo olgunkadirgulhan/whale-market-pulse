@@ -26,10 +26,27 @@ DOF = {"top_close": 12, "top_tight": 13, "ground_group": 12, "ground_low": 5, "b
 # second framing auto-added inside long shots (cut on the middle word)
 PAIR = {"wide": "top_close", "aerial": "tele_top", "tele_top": "top_tight", "top_close": "top_tight", "top_tight": "top_close",
         "ground_group": "ground_low", "ground_low": "ground_group", "low_hero": "wide", "crowd_wide": "ground_group", "base_close": "low_hero"}
-SETS = {"tower": "a single tall stone TOWER (bell tower, leaning tower, clock tower, minaret-like tower, lighthouse on land, "
-                  "church spire) standing on a grassy square with a small town around it. The tower can: lean (degrees), "
-                  "gain floors while being built (levels 3..8), sink into soft ground (metres), get concrete pumped under it, "
-                  "get soil dug out, get steel cables attached."}
+SETS = {
+ "tower": "a single tall stone TOWER (bell tower, leaning tower, clock tower, church spire) on a grassy town square. "
+          "Keys: lean [[line, degrees]], levels [[line, floors 3..8]] (it can be built floor by floor), sink [[line, metres 0-1]], "
+          "concrete_line, soil_line (soil dug out), cables [from_line, to_line] (steel cables holding it). on_tower = people on its top gallery.",
+ "balloon": "a striped HOT-AIR BALLOON (or early gas balloon) on a grassy town square, can inflate, take off, fly, drift, land. "
+            "Keys: alt [[line, metres 0-300]], drift [[line, metres sideways 0-200]], inflate [[line, 0..1]] (0 = flat on the grass), "
+            "fire [[from_line, to_line]] (burner flame on). on_tower = people (or animals shown as people) in the basket.",
+ "ship": "a wooden three-masted SAILING SHIP on a calm river/harbour beside a stone town quay. It can heel over, sink, raise or "
+         "drop sails. Keys: roll [[line, degrees 0-40]] (heeling over), sink [[line, metres 0-12]] (12 = gone), sails [[line, 0..1]]. "
+         "on_tower = sailors on the deck. Crowds watch from the quay.",
+ "bridge": "a wooden-decked CHAIN SUSPENSION BRIDGE over a river between two town banks. It can wobble/bounce and collapse into the river. "
+           "Keys: bounce [[line, metres 0-0.6 wobble amplitude]], drop [[line, 0..1]] (1 = deck collapsed). on_tower = people on the deck. "
+           "No marching crowds on this set (use groups instead).",
+}
+SPOTS = {  # local [dx, dz] metres per set for cast places (see FRAME in story.ts)
+ "tower": {"near": [0, -10], "far": [1.6, -30], "left": [-12, -9], "right": [5, -9.5]},
+ "balloon": {"near": [6, -14], "far": [2, -30], "left": [-10, -12], "right": [12, -12]},
+ "ship": {"near": [-4, -21], "far": [10, -23], "left": [-16, -21], "right": [14, -21]},
+ "bridge": {"near": [32, -9], "far": [34, 8], "left": [32, -16], "right": [32, 5]},
+}
+SET_KEYS = {"tower": ["lean", "levels", "sink"], "balloon": ["alt", "drift", "inflate"], "ship": ["roll", "sink", "sails"], "bridge": ["bounce", "drop"]}
 
 
 def load_bank():
@@ -44,10 +61,14 @@ def write_story(src=None):
         sys.path.insert(0, str(REPO)); import shortkit as K  # noqa: E401
         bank = load_bank()
         banned = "; ".join(f"{u['key']} ({u['title']})" for u in bank["used"]) or "none yet"
+        recent = [u.get("kind") for u in bank["used"][-2:] if u.get("kind")]
+        sets_txt = "\n".join(f"- {k}: {v}" for k, v in SETS.items())
         prompt = f"""You write ONE true, well-documented, surprising history or science story for a 55-65 second YouTube Short
 told by a narrator over a cartoon animation. Audience: US/UK adults. Tone: witty, warm, punchy, never mean.
-THE ANIMATION CAN ONLY SHOW THIS SET: {SETS['tower']}
-Pick a story where that set is the natural main stage. Must be REAL and verifiable on Wikipedia or museum/university
+THE ANIMATION CAN SHOW EXACTLY ONE OF THESE SETS (pick the one that is the natural main stage of your story):
+{sets_txt}
+Prefer a set different from the last videos' sets ({", ".join(recent) or "none"}). People are simple cartoon townsfolk,
+builders, soldiers, officials, engineers or tourists (no famous faces). Must be REAL and verifiable on Wikipedia or museum/university
 pages; no myths told as fact (if it's a legend, say so). NEVER reuse any of these already-used stories: {banned}
 
 Rules for the narration:
@@ -60,9 +81,8 @@ Return JSON exactly:
  "description": "2-3 sentence YouTube description with the key facts", "tags": ["5-8 tags"],
  "sources": ["1-3 URLs of real reference pages"],
  "lines": ["..."],
- "set": {{"kind": "tower", "levels_start": 3-8,
-          "lean": [[line, degrees], ...], "levels": [[line, count], ...], "sink": [[line, metres 0-1], ...],
-          "concrete_line": null|line, "soil_line": null|line, "cables": null|[line_from, line_to]}},
+ "set": {{"kind": "tower"|"balloon"|"ship"|"bridge", "levels_start": 3-8 (tower only),
+          ...only the keys of the chosen set, as described above...}},
  "shots": [{{"line": n, "light": "day"|"golden", "mood": one of {MOODS},
             "cam": one of {PRESETS}, "side": 1|-1,
             "cast": [{{"who": one of {WHO}, "n": 1-5, "place": "on_tower"|"near"|"far"|"left"|"right",
@@ -137,13 +157,21 @@ def spec():
             if norm(words[k]["w"]).startswith(norm(w)[:6]) and norm(w): return words[k]["s"]
         return default
 
-    st = story["set"]
+    st = story["set"]; kind = st.get("kind") if st.get("kind") in SETS else "tower"
     keys = lambda arr: [[round(T(l), 2), float(v)] for l, v in (arr or [])]
-    set_ = {"kind": "tower", "lean": keys(st.get("lean")) or [[0, 0]],
-            "levels": [[0, float(st.get("levels_start", 8))]] + keys(st.get("levels")), "sink": keys(st.get("sink")), "curve": 0}
-    if st.get("concrete_line") is not None: set_["concrete"] = round(T(st["concrete_line"]), 2)
-    if st.get("soil_line") is not None: set_["soil"] = round(T(st["soil_line"]), 2)
-    if st.get("cables"): set_["cables"] = [round(T(st["cables"][0]), 2), round(T(st["cables"][1]) + 2, 2)]
+    set_ = {"kind": kind}
+    for k in SET_KEYS[kind]:
+        if st.get(k): set_[k] = keys(st[k])
+    if kind == "tower":
+        set_["lean"] = set_.get("lean") or [[0, 0]]; set_["curve"] = 0
+        set_["levels"] = [[0, float(st.get("levels_start", 8))]] + set_.get("levels", [])
+        if st.get("concrete_line") is not None: set_["concrete"] = round(T(st["concrete_line"]), 2)
+        if st.get("soil_line") is not None: set_["soil"] = round(T(st["soil_line"]), 2)
+        if st.get("cables"): set_["cables"] = [round(T(st["cables"][0]), 2), round(T(st["cables"][1]) + 2, 2)]
+    if kind == "balloon":
+        set_.setdefault("alt", [[0, 0]])
+        if st.get("fire"): set_["fire"] = [[round(T(a), 2), round(T(b) + 2, 2)] for a, b in st["fire"]]
+    spots = SPOTS[kind]
 
     shots_by_line = {int(s["line"]): s for s in story["shots"]}
     shots, sections, sfx, cuts, prev_preset, prev_light = [], [], [], [], None, "day"
@@ -162,15 +190,17 @@ def spec():
         if li == len(story["lines"]) - 1 and t1 - t0 > 3: cams = [{"t": t0, "preset": "finale_crane", "side": side}]
         cast = []
         for c in s.get("cast", [])[:3]:
+            if "march" in c and kind == "bridge":
+                c = {"who": "warrior", "n": 5, "place": "near", "expr": c["march"].get("expr", "stern")}
             if "march" in c:
                 m = c["march"]; d = 1 if m.get("dir", 1) == 1 else -1
-                cast.append({"march": {"t0": t0, "at": [-6 * d, -16], "dir": d, "n": max(4, min(14, int(m.get("n", 10)))),
+                cast.append({"march": {"t0": t0, "at": [-6 * d, spots["near"][1] - 6], "dir": d, "n": max(4, min(14, int(m.get("n", 10)))),
                                        "expr": m.get("expr") if m.get("expr") in EXPR else "stern"}})
                 continue
             who = c.get("who") if c.get("who") in WHO else "tourist"
             place = c.get("place", "near"); n = max(1, min(5, int(c.get("n", 2))))
             g = {"who": who, "n": n, "expr": c.get("expr") if c.get("expr") in EXPR else "neutral",
-                 "at": {"near": [0, -10], "far": [1.6, -30], "left": [-12, -9], "right": [5, -9.5]}.get(place, [0, -10])}
+                 "at": spots.get(place, spots["near"])}
             if place == "on_tower": g["onTower"] = 21; g["spacing"] = 2.4; n = g["n"] = min(n, 3)
             rx = [[round(wt, 2), e] for w, e in (c.get("react") or []) if e in EXPR and (wt := word_t(li, w)) is not None]
             if rx: g["react"] = rx
@@ -181,7 +211,7 @@ def spec():
         ground = next((c for c in cast if "who" in c and "onTower" not in c), None) or \
             next(({"at": [c["march"]["at"][0] * 0.3, c["march"]["at"][1]]} for c in cast if "march" in c), None)
         for cm in cams:
-            if cm["preset"] in ("ground_group", "ground_low", "crowd_wide", "base_close") and ground: cm["at"] = ground["at"]
+            if cm["preset"] in ("ground_group", "ground_low", "crowd_wide", "base_close"): cm["at"] = ground["at"] if ground else spots["near"]
         if any("onTower" in c for c in cast) and cams[0]["preset"] not in ("top_close", "top_tight", "tele_top", "wide"):
             cams[0]["preset"] = "top_close"
         shot = {"t": t0, "light": light, "cams": cams, "dof": DOF.get(cams[0]["preset"], 0), "cast": cast}
@@ -207,7 +237,7 @@ def spec():
 
 def record(video_id):
     bank = load_bank(); story = json.loads((WORK / "story.json").read_text())
-    bank["used"].append({"key": story["key"], "title": story["title"], "date": datetime.date.today().isoformat(), "video": video_id})
+    bank["used"].append({"key": story["key"], "title": story["title"], "kind": story["set"].get("kind", "tower"), "date": datetime.date.today().isoformat(), "video": video_id})
     BANK.write_text(json.dumps(bank, indent=1, ensure_ascii=False))
 
 

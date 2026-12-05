@@ -77,6 +77,44 @@ export const towerPoint = (h: number, t: number, dx = 0, dz = 0): V3 => {
   return [TB[0] + x, y, TB[2] + dz];
 };
 export const MATTRESS: V3 = [70, 0, 640];
+// ---------------- other sets: state from the spec ----------------
+export const KIND = SPEC.set.kind ?? "tower";
+const ST = SPEC.set;
+export const balloonAlt = (t: number) => linK(ST.alt, t);
+export const balloonDrift = (t: number) => linK(ST.drift, t);
+export const balloonInflate = (t: number) => linK(ST.inflate, t, 1);
+export const fireOn = (t: number) => (ST.fire ?? []).some(([a, b]) => t >= a && t < b);
+export const SHIP_O: V3 = [-260, 0, -12];             // ship on the river (water at y = 0, banks at y = D0)
+export const shipRoll = (t: number) => linK(ST.roll, t);
+export const shipSink = (t: number) => linK(ST.sink, t);
+export const shipSails = (t: number) => linK(ST.sails, t, 1);
+export const SHIP_DECK = 5.6;                        // deck height above the water when afloat
+/** a point on the ship deck: dx along the hull, dz across (local), rolled + sunk */
+export const shipPoint = (t: number, dx: number, dz: number, up = 0): V3 => {
+  const r = (shipRoll(t) * Math.PI) / 180, y = SHIP_DECK + up;
+  return [SHIP_O[0] + dx, y * Math.cos(r) - dz * Math.sin(r) - shipSink(t), SHIP_O[2] + y * Math.sin(r) + dz * Math.cos(r)];
+};
+export const bridgeBounce = (t: number) => linK(ST.bounce, t) * Math.sin(2 * Math.PI * 1.0 * t);
+export const bridgeDrop = (t: number) => linK(ST.drop, t);
+
+/** per-set frame: origin, yaw (local -z = camera side), scale of subject-framing presets, ground height,
+ *  and the 'top' point where the hero group stands (tower gallery / balloon basket / ship deck / bridge deck) */
+export type Frame = { O: V3; yaw: number; k: number; gy: number; top: (h: number, t: number, dx: number, dz: number) => V3 };
+export const FRAME: Frame = KIND === "balloon"
+  ? { O: TB, yaw: 0, k: 0.75, gy: 0, top: (_h, t, dx, dz) => [TB[0] + balloonDrift(t) + dx * 0.32, balloonAlt(t) + 0.55, TB[2] + Math.max(-0.75, dz * 0.14)] }
+  : KIND === "ship"
+  ? { O: [SHIP_O[0], 0, SHIP_O[2]], yaw: 0, k: 0.75, gy: D0, top: (_h, t, dx, dz) => shipPoint(t, dx * 1.4, Math.max(-3.4, dz * 0.55)) }
+  : KIND === "bridge"
+  ? { O: [0, 0, 0], yaw: Math.PI / 2, k: 0.6, gy: D0, top: (_h, t, dx, dz) => [Math.max(-1.6, dz * 0.25), D0 + bridgeBounce(t) * 0.4 - bridgeDrop(t) * 6.6 * 0.5, dx * 1.6] }
+  : { O: TB, yaw: 0, k: 1, gy: 0, top: (h, t, dx, dz) => towerPoint(h, t, dx, dz) };
+/** local (x, y, z) around the frame origin -> world; s = scale (1 for human-scale offsets) */
+export const W = (x: number, y: number, z: number, s = FRAME.k): V3 => {
+  const c = Math.cos(FRAME.yaw), n = Math.sin(FRAME.yaw);
+  return [FRAME.O[0] + s * (x * c + z * n), FRAME.O[1] + s * y, FRAME.O[2] + s * (-x * n + z * c)];
+};
+/** ground point at local (dx, dz) metres (not scaled) */
+export const ground = (dx: number, dz: number): V3 => { const p = W(dx, 0, dz, 1); return [p[0], FRAME.gy, p[2]]; };
+
 
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
 /** layers to draw at frame f: base shot, plus the next shot fading in during a crossfade */
@@ -88,7 +126,8 @@ export const layersAt = (f: number): { id: number; alpha: number }[] => {
   return [{ id: shotAt(f).id, alpha: 1 }];
 };
 
-export const bridgeState = (_id: number, _t: number): BridgeState => ({ bounce: 0, drop: 0, snap: 0, collapsed: false });
+export const bridgeState = (_id: number, t: number): BridgeState => KIND !== "bridge" ? { bounce: 0, drop: 0, snap: 0, collapsed: false }
+  : { bounce: bridgeBounce(t), drop: Math.min(1, bridgeDrop(t)), snap: 0, collapsed: bridgeDrop(t) >= 1 };
 
 // ---------------- camera ----------------
 // Grammar (motion.md): every move is a symmetric smootherstep glide of 18-40 f (peak speed = 1.875 x distance / dur,
@@ -143,25 +182,36 @@ export const snapEnd = (snap: number): V3 => {
 
 // ---- Pisa framings (f -> camera); every hold creeps in ----
 // ---- camera presets (f -> camera); every hold creeps in. s = side (+1 / -1 mirrors the move) ----
-const X = TB[0], Z = TB[2];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const tp = (h: number, f: number, dz = 0): V3 => towerPoint(h, T(f), 0, dz);
+const tp = (h: number, f: number, dz = 0): V3 => FRAME.top(h, T(f), 0, dz);
+/** human-scale offset rotated into the set frame */
+const R = (x: number, y: number, z: number): V3 => { const p = W(x, y, z, 1); return [p[0] - FRAME.O[0], p[1] - FRAME.O[1], p[2] - FRAME.O[2]]; };
 type Pre = (c: CamSpec, f: number, k: number) => Shot;
-const G = (c: CamSpec, d: [number, number]): V3 => [X + (c.at ?? d)[0], 0, Z + (c.at ?? d)[1]];
+const G = (c: CamSpec, d: [number, number]): V3 => ground(...(c.at ?? d));
+/** camera position: local x/z scaled with the set, height in metres above the set's ground */
+const Wg = (x: number, y: number, z: number): V3 => { const p = W(x, 0, z); return [p[0], FRAME.gy + y, p[2]]; };
+/** what the subject-framing presets look at (tower: its middle; balloon: the envelope; ship: amidships; bridge: the deck) */
+const SUBJ = (f: number, tower: V3): V3 => {
+  const t = T(f);
+  if (KIND === "balloon") { const b = FRAME.top(0, t, 0, 0); return [b[0], b[1] + 5, b[2]]; }
+  if (KIND === "ship") return shipPoint(t, 0, 0, 3);
+  if (KIND === "bridge") return [0, D0 + 1.5, 0];
+  return tower;
+};
 const PRESETS: Record<CamPreset, Pre> = {
-  wide: (c, f, k) => { const s = c.side ?? 1; return dolly([X + 16 * s, 2.6, Z - 46], [X, 13, Z], k, { fov: 44 }); },
-  aerial: (c, f, k) => { const s = c.side ?? 1; return zoom([X + 44 * s, 16, Z - 92], [X - 6 * s, 14, Z + 18], 46, k); },
-  tele_top: (c, f, k) => { const s = c.side ?? 1, h = c.h ?? 25, L = tp(h, f); return zoom([X + 8 * s, L[1], Z - 96], L, 46, k); },
-  top_close: (c, f, k) => { const s = c.side ?? 1, L = tp(c.h ?? 22.4, f, -5.4); return dolly(add(L, [4.7 * s, 2.8, -13.6]), L, k, { fov: 40 }); },
-  top_tight: (c, f, k) => { const s = c.side ?? 1, L = tp(c.h ?? 22.4, f, -5.6); return dolly(add(L, [1.8 * s, 1.6, -7.6]), L, k, { fov: 38 }); },
-  ground_group: (c, f, k) => { const s = c.side ?? 1, g = G(c, [0, -10]); return dolly(add(g, [0.6 * s, 1.75, -7.4]), add(g, [0, 1.45, 0]), k, { fov: 38 }); },
-  ground_low: (c, f, k) => { const s = c.side ?? 1, g = G(c, [0, -3]); return dolly(add(g, [10 * s, 1.3, -12]), add(g, [0, 0.6, 0]), k, { fov: 40 }); },
-  low_hero: (c, f, k) => { const s = c.side ?? 1; return dolly([X - 1.5 * s, 1.6, Z - 46], [X + 0.5 * s, 9, Z], k, { fov: 42 }); },
-  crowd_wide: (c, f, k) => { const s = c.side ?? 1, g = G(c, [-9, 0]); return dolly(add(g, [-21 * s, 4.5, -26]), add(g, [0, 5, 0]), k, { fov: 44 }); },
-  base_close: (c, f, k) => { const s = c.side ?? 1, g = G(c, [-1.5, 0]); return zoom(add(g, [-3.5 * s, 1.6, -27]), add(g, [0, 4.2, 0]), 44, k); },
+  wide: (c, f, k) => { const s = c.side ?? 1; return dolly(Wg(16 * s, KIND === "ship" ? 9 : 2.6, KIND === "ship" ? -58 : -46), SUBJ(f, W(0, 13, 0)), k, { fov: 44 }); },
+  aerial: (c, f, k) => { const s = c.side ?? 1; return zoom(Wg(44 * s, 16, -92), SUBJ(f, W(-6 * s, 14, 18)), 46, k); },
+  tele_top: (c, f, k) => { const s = c.side ?? 1, L = tp(c.h ?? 25, f), p = W(8 * s, 0, -96); return zoom([p[0], Math.max(L[1], FRAME.gy + 1.6), p[2]], L, 46, k); },
+  top_close: (c, f, k) => { const s = c.side ?? 1, L = tp(c.h ?? 22.4, f, -5.4); return dolly(add(L, R(4.7 * s, 2.8, -13.6)), L, k, { fov: 40 }); },
+  top_tight: (c, f, k) => { const s = c.side ?? 1, L = tp(c.h ?? 22.4, f, -5.6); return dolly(add(L, R(1.8 * s, 1.6, -7.6)), L, k, { fov: 38 }); },
+  ground_group: (c, f, k) => { const s = c.side ?? 1, g = G(c, [0, -10]); return dolly(add(g, R(0.6 * s, 1.75, -7.4)), add(g, [0, 1.45, 0]), k, { fov: 38 }); },
+  ground_low: (c, f, k) => { const s = c.side ?? 1, g = G(c, [0, -3]); return dolly(add(g, R(10 * s, 1.3, -12)), add(g, [0, 0.6, 0]), k, { fov: 40 }); },
+  low_hero: (c, f, k) => { const s = c.side ?? 1; return dolly(Wg(-1.5 * s, KIND === "ship" ? 4 : 1.6, -46), SUBJ(f, W(0.5 * s, 9, 0)), k, { fov: 42 }); },
+  crowd_wide: (c, f, k) => { const s = c.side ?? 1, g = G(c, [-9, 0]); return dolly(add(g, R(-21 * s, 4.5, -26)), add(g, [0, 5, 0]), k, { fov: 44 }); },
+  base_close: (c, f, k) => { const s = c.side ?? 1, g = G(c, [-1.5, 0]); return zoom(add(g, R(-3.5 * s, 1.6, -27)), add(g, [0, 4.2, 0]), 44, k); },
   finale_crane: (c, f) => {
     const f0 = FR(c.t), a = PRESETS.low_hero(c, f0, 1), u = glide((f - f0) / 90), r = 1 - u, s = c.side ?? 1;
-    const C: V3 = [X - 30 * s, 18, Z - 70], B: V3 = [X + 30 * s, 32, Z - 95], top = tp(24, f);
+    const C = Wg(-30 * s, 18, -70), B = Wg(30 * s, 32, -95), top = KIND === "tower" ? tp(24, f) : SUBJ(f, [0, 0, 0]);
     return { pos: [0, 1, 2].map((i) => r * r * a.pos[i] + 2 * u * r * C[i] + u * u * B[i]) as V3,
       look: [0, 1, 2].map((i) => a.look[i] + (top[i] - a.look[i]) * u) as V3, fov: 42 + 4 * u, roll: 0 };
   },
