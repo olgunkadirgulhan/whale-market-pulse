@@ -74,6 +74,15 @@ One shot per line (every line index exactly once, in order). Vary cameras: never
 on_tower close-ups for people at the top, ground_group for small groups talking, wide/aerial/tele_top for the tower.
 Light: 'golden' for later years / endings. Use 'march' cast only for armies/crowds walking. Lean values: 0 = straight."""
         story = K.gemini_json(prompt, temp=1.0)
+        # second pass: strict fact check of every line (dates, numbers, names); fixes go back into the same JSON
+        fix = K.gemini_json("You are a strict fact-checker for a history/science YouTube Short. Check EVERY line below against "
+                            "well-established sources (Wikipedia-level consensus). Fix any wrong date, number, name or claim by "
+                            "rewriting only that line (keep it short, same meaning if true). If the core story is a myth or "
+                            "cannot be verified, set ok=false. Return JSON {\"ok\": true|false, \"lines\": [...same count...], "
+                            "\"changes\": [\"line i: what was wrong\"]}\n\n" + json.dumps(story["lines"]), temp=0.2)
+        if not fix.get("ok", True): raise SystemExit("doğruluk kontrolü reddetti: " + json.dumps(fix.get("changes")))
+        if len(fix.get("lines", [])) == len(story["lines"]): story["lines"] = fix["lines"]
+        print("fact-check:", fix.get("changes") or "no changes")
         if story["key"] in {u["key"] for u in bank["used"]}:
             raise SystemExit(f"Gemini tekrar etti: {story['key']}")
     (WORK / "story.json").write_text(json.dumps(story, indent=1, ensure_ascii=False))
