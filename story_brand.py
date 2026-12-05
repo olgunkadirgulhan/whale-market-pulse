@@ -21,8 +21,8 @@ while size > 60:
     if d.textlength(title, font=f) <= 1450: break
     size -= 6
 d.text((1280, 670), title, font=f, fill='white', anchor='mm', stroke_width=6, stroke_fill=(20, 24, 48))
-sub = ImageFont.truetype(F, 58)
-d.text((1280, 800), 'True stories from history & science · 2 new cartoons daily', font=sub, fill=(255, 214, 102), anchor='mm')
+sub = ImageFont.truetype(F, 44)
+d.text((1280, 790), 'True stories from history & science · 2 new cartoons daily', font=sub, fill=(255, 214, 102), anchor='mm')
 out = Image.alpha_composite(B, ov).convert('RGB'); out.save('story/work_banner.jpg', quality=90)
 
 r = yt.channelBanners().insert(media_body=MediaFileUpload('story/work_banner.jpg', mimetype='image/jpeg')).execute()
