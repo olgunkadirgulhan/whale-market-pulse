@@ -108,7 +108,8 @@ In every part: one shot per line (every line index exactly once, in order). Vary
 Set keys continue the story: a part starts in the state the previous part ended in (repeat that state at line 0).
 Use 'tense'/'sad' moods for danger, 'triumph'/'calm' for rescue. Use 'march' cast only for crowds walking."""
         story = K.gemini_json(prompt, temp=0.9)
-        if story.get("bank") not in cands: raise SystemExit(f"Gemini bankada olmayan olay seçti: {story.get('bank')}")
+        story["bank"] = re.sub(r"^\s*\d+\.\s*", "", str(story.get("bank", ""))).strip()
+        if story["bank"] not in cands: raise SystemExit(f"Gemini bankada olmayan olay seçti: {story.get('bank')}")
         if len(story.get("parts", [])) != 3: raise SystemExit("3 part gelmedi")
         allines = [l for pt in story["parts"] for l in pt["lines"]]
         fix = K.gemini_json("You are a strict fact-checker for a true-story YouTube series. Check EVERY line below against "
