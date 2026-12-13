@@ -1,0 +1,170 @@
+# Gerçek yaşanmış olaylar — her satır bir hikâye (1 uzun + 3 Short). Kullanılan → story/bank/used.txt
+# kategori | olay | yıl
+survival | Juliane Koepcke falls from LANSA 508 and walks 11 days through the Amazon | 1971
+survival | Aron Ralston trapped by a boulder in Blue John Canyon for 127 hours | 2003
+survival | Mauro Prosperi lost 9 days in the Sahara during the Marathon des Sables | 1994
+survival | Yossi Ghinsberg lost alone in the Bolivian Amazon for 3 weeks | 1981
+survival | Ada Blackjack, last survivor of the Wrangel Island expedition | 1923
+survival | Hugh Glass mauled by a grizzly and crawls 200 miles | 1823
+survival | Andes flight 571: 72 days on a glacier | 1972
+survival | Ricky Megee lost 71 days in the Australian outback | 2006
+survival | Eric LeMarque lost 8 days on the Sierra Nevada in a blizzard | 2004
+survival | Anna Bågenholm survives cardiac arrest under ice at 13.7°C | 1999
+survival | Lincoln Hall left for dead on Everest, found alive next morning | 2006
+survival | The Lykov family: 40 years alone in the Siberian taiga | 1978
+survival | Tami Oldham Ashcraft sails 41 days alone after a hurricane | 1983
+survival | Jan Baalsrud's escape across Arctic Norway | 1943
+survival | Beck Weathers walks back from the dead on Everest | 1996
+survival | Nando Parrado and Roberto Canessa cross the Andes on foot | 1972
+survival | Vesna Vulović survives a 10,160 m fall without a parachute | 1972
+sea | Harrison Okene survives 60 hours in an air pocket of a sunken tug | 2013
+sea | Poon Lim survives 133 days alone on a raft | 1942
+sea | Steven Callahan adrift 76 days in a rubber raft | 1982
+sea | José Salvador Alvarenga drifts 438 days across the Pacific | 2014
+sea | The whaleship Essex rammed and sunk by a sperm whale | 1820
+sea | USS Indianapolis: 4 days in shark waters | 1945
+sea | Shackleton's Endurance crushed by ice, every man survives | 1915
+sea | The Kursk submarine disaster | 2000
+sea | Apollo of the sea: the Squalus submarine rescue | 1939
+sea | The Mignonette lifeboat case | 1884
+sea | The wreck of the Batavia and the mutiny that followed | 1629
+sea | Louis Zamperini 47 days on a raft in the Pacific | 1943
+sea | The Andrea Gail and the Perfect Storm | 1991
+sea | Lusitania sinking in 18 minutes | 1915
+sea | The Wilhelm Gustloff, deadliest sinking in history | 1945
+sea | Thresher submarine lost with all hands | 1963
+sea | The raft of the Medusa | 1816
+sea | Mary Celeste found sailing with nobody aboard | 1872
+sea | The Costa Concordia captain who left the ship | 2012
+sea | Tony Bullimore survives 4 days inside a capsized yacht | 1997
+sea | The Lady Be Good bomber found in the desert 16 years later | 1959
+air | Apollo 13: "Houston, we've had a problem" | 1970
+air | Miracle on the Hudson | 2009
+air | British Airways 9: all four engines fail over Indonesia | 1982
+air | The Gimli Glider runs out of fuel at 41,000 ft | 1983
+air | Aloha Airlines 243 loses its roof mid-flight | 1988
+air | British Airways 5390: pilot sucked halfway out the window | 1990
+air | United 232: landing a jet with no controls | 1989
+air | Qantas 32: an engine explodes, 5 pilots save the A380 | 2010
+air | Helios 522: the ghost flight | 2005
+air | Tenerife: the deadliest airport collision | 1977
+air | Gemini 8: first emergency in orbit | 1966
+air | Soyuz 11: the only deaths in space | 1971
+air | Joseph Kittinger's jump from the edge of space | 1960
+air | Alan Magee falls 6 km and crashes through a glass roof | 1943
+air | Nicholas Alkemade jumps without a parachute and lives | 1944
+air | The Hindenburg disaster | 1937
+air | Amelia Earhart's last flight | 1937
+air | Flight 19 vanishes over the Bermuda Triangle | 1945
+air | Air France 447: the stall nobody understood | 2009
+air | Southwest 1380: Tammie Jo Shults lands on one engine | 2018
+mountain | Touching the Void: Joe Simpson on Siula Grande | 1985
+mountain | The 1996 Everest disaster | 1996
+mountain | K2 2008: 11 climbers die in one day | 2008
+mountain | Mallory and Irvine vanish near Everest's summit | 1924
+mountain | Rescue on the Eiger North Face: Toni Kurz | 1936
+mountain | The Dyatlov Pass incident | 1959
+mountain | Hermann Buhl alone to the top of Nanga Parbat | 1953
+mountain | Walter Bonatti's night in the open on K2 | 1954
+mountain | Mount St. Helens and Harry R. Truman who refused to leave | 1980
+mountain | The Donner Party trapped in the Sierra snow | 1846
+mountain | Wellington avalanche buries two trains | 1910
+mountain | Alex Honnold climbs El Capitan without ropes | 2017
+underground | Tham Luang: 12 boys and their coach trapped in a flooded cave | 2018
+underground | Chile's 33 miners: 69 days underground | 2010
+underground | Floyd Collins trapped in Sand Cave | 1925
+underground | Quecreek mine rescue: 9 miners in a flooded shaft | 2002
+underground | Baby Jessica stuck in a well for 58 hours | 1987
+underground | Nutty Putty Cave: John Jones stuck head-down | 2009
+underground | Dave Shaw's last dive at Boesmansgat | 2005
+underground | Lascaux: teenagers and a dog find a cave of paintings | 1940
+underground | Courrières mine disaster: survivors walk out after 20 days | 1906
+underground | The Sago mine disaster | 2006
+underground | Beaconsfield mine: two miners trapped 14 days | 2006
+disaster | Lake Nyos: a lake suffocates a valley overnight | 1986
+disaster | The Great Molasses Flood of Boston | 1919
+disaster | The Halifax explosion | 1917
+disaster | Chernobyl: the night of the explosion | 1986
+disaster | Chernobyl divers drain the water below the reactor | 1986
+disaster | Titanic's last two hours | 1912
+disaster | Pompeii's last day | 79
+disaster | Krakatoa: the loudest sound in history | 1883
+disaster | Tunguska: a forest flattened by something from the sky | 1908
+disaster | The London Beer Flood | 1814
+disaster | Vajont Dam: the wave over the wall | 1963
+disaster | Johnstown Flood | 1889
+disaster | The Great Chicago Fire | 1871
+disaster | Piper Alpha oil rig fire | 1988
+disaster | The Texas City ship explosion | 1947
+disaster | Aberfan: a coal tip buries a school | 1966
+disaster | The 2004 Indian Ocean tsunami: Tilly Smith saves a beach | 2004
+disaster | Armero: Omayra Sánchez and the mudflow | 1985
+disaster | The San Francisco earthquake and fire | 1906
+disaster | Apollo 1 fire on the launch pad | 1967
+disaster | Challenger's last 73 seconds | 1986
+disaster | The Hyatt Regency walkway collapse | 1981
+disaster | Tacoma Narrows Bridge twists itself apart | 1940
+disaster | Mont Pelée: the prisoner who survived in his cell | 1902
+disaster | The year without a summer after Tambora | 1816
+disaster | The Carrington Event: sky on fire, telegraphs sparking | 1859
+disaster | The Great Smog of London | 1952
+disaster | The St. Francis Dam collapse | 1928
+disaster | Kyshtym: the secret nuclear accident | 1957
+mystery | D.B. Cooper jumps from a 727 with $200,000 | 1971
+mystery | Escape from Alcatraz | 1962
+mystery | The Roanoke colony disappears: "CROATOAN" | 1590
+mystery | The Flannan Isles lighthouse keepers vanish | 1900
+mystery | The Franklin expedition lost in the Arctic | 1845
+mystery | The Max Headroom signal hijack | 1987
+mystery | The Wow! signal | 1977
+mystery | The Somerton Man | 1948
+mystery | The Voynich manuscript | 1912
+mystery | The Antikythera mechanism | 1901
+mystery | The Oak Island money pit | 1795
+mystery | The Dancing Plague of 1518 | 1518
+mystery | The Tanganyika laughter epidemic | 1962
+mystery | The Great Emu War | 1932
+mystery | The Lost Cosmonauts rumors and what we know | 1961
+mystery | The Bermuda Triangle: what the records say | 1945
+mystery | Jim Thompson vanishes in the Malaysian jungle | 1967
+mystery | The SS Ourang Medan ghost ship story | 1947
+mystery | Kaspar Hauser, the boy from nowhere | 1828
+mystery | The Taos Hum | 1991
+escape | The Great Escape from Stalag Luft III | 1944
+escape | Frank Abagnale's real record vs the legend | 1960
+escape | The East German balloon escape | 1979
+escape | Tunnel 57 under the Berlin Wall | 1964
+escape | Henry "Box" Brown mails himself to freedom | 1849
+escape | Harriet Tubman's 13 missions | 1850
+escape | The Libby Prison tunnel escape | 1864
+escape | Witold Pilecki volunteers for Auschwitz and escapes | 1943
+escape | The Colditz glider | 1945
+escape | Operation Entebbe: 90 minutes on the runway | 1976
+escape | Argo: the Canadian Caper in Tehran | 1980
+escape | Dunkirk: 338,000 men off a beach | 1940
+history | Hiroo Onoda keeps fighting for 29 years | 1974
+history | The Christmas Truce of 1914 | 1914
+history | Phineas Gage: an iron rod through the brain | 1848
+history | Stanislav Petrov: the man who stopped a nuclear war | 1983
+history | Vasili Arkhipov refuses to fire the nuclear torpedo | 1962
+history | The Cuban Missile Crisis: 13 days | 1962
+history | Balto and the serum run to Nome | 1925
+history | The race to the South Pole: Amundsen vs Scott | 1911
+history | Fram: Nansen lets the ice carry his ship | 1893
+history | The Kon-Tiki raft crosses the Pacific | 1947
+history | Desmond Doss saves 75 men on Hacksaw Ridge | 1945
+history | Simo Häyhä in the Finnish winter | 1940
+history | Nancy Wake, the White Mouse | 1944
+history | The Ghost Army fools the enemy with inflatable tanks | 1944
+history | Operation Mincemeat: a dead man fools Hitler | 1943
+history | Irena Sendler smuggles 2,500 children out of Warsaw | 1942
+history | The night the Berlin Wall fell by accident | 1989
+history | Moon landing: 17 seconds of fuel left | 1969
+history | The Lost Battalion of the Argonne | 1918
+history | Cher Ami, the pigeon that saved 194 men | 1918
+history | Sergeant Stubby, the dog war hero | 1918
+history | The Pied Piper evacuation of London's children | 1939
+history | Louis Pasteur's first rabies vaccine on a boy | 1885
+history | The Jeannette expedition lost in the Arctic ice | 1881
+history | The Bounty mutiny and Bligh's 6,700 km boat voyage | 1789
+history | Sybil Ludington's ride | 1777

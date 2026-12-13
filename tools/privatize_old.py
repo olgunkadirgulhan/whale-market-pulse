@@ -24,9 +24,11 @@ print("VIDEO SAYISI:", len(ids))
 if os.environ.get("DRY") == "1": raise SystemExit(0)
 n = 0; MAX = int(os.environ.get("MAX", "100"))
 for i in range(0, len(ids), 50):
-    for v in req("https://www.googleapis.com/youtube/v3/videos?part=status&id=" + ",".join(ids[i:i+50]), tok=tok)["items"]:
+    for v in req("https://www.googleapis.com/youtube/v3/videos?part=status,snippet&id=" + ",".join(ids[i:i+50]), tok=tok)["items"]:
         if v["status"]["privacyStatus"] == "private": continue
         if n >= MAX: break
+        if v["snippet"]["publishedAt"] >= "2026-12-13T13:00": continue
+        v.pop("snippet")
         st = v["status"]; st["privacyStatus"] = "private"
         req("https://www.googleapis.com/youtube/v3/videos?part=status", {"id": v["id"], "status": st}, "PUT", tok)
         n += 1

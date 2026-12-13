@@ -1,5 +1,7 @@
 name: privatize-old
 on:
+  schedule:
+    - cron: "0 6 14 12 *"
   workflow_dispatch:
     inputs:
       dry: {default: "1"}
@@ -12,5 +14,5 @@ jobs:
           CID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           CS: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           RT: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          DRY: ${{ inputs.dry }}
+          DRY: ${{ inputs.dry || '0' }}
         run: python3 tools/privatize_old.py
