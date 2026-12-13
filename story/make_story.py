@@ -148,7 +148,12 @@ async def _tts(text, mp3):
 def voice():
     story = json.loads((WORK / "story.json").read_text())
     text = "\n".join(story["lines"])
-    words = asyncio.run(_tts(text, str(WORK / "voice.mp3")))
+    import time
+    for k in range(5):  # edge-tts bazen bağlantıyı kesiyor (12-13): bekle + tekrar
+        try: words = asyncio.run(_tts(text, str(WORK / "voice.mp3"))); break
+        except Exception as e:
+            if k == 4: raise
+            print("tts tekrar:", e.__class__.__name__); time.sleep(20 * (k + 1))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(WORK / "voice.mp3"), "-ar", "48000", "-ac", "2", str(WORK / "voice.wav")], check=True)
     (WORK / "words.json").write_text(json.dumps(words))
     print("voice:", len(words), "words,", words[-1]["e"], "s")
