@@ -1,4 +1,4 @@
-"""Story engine pipeline (WYR channel → real history/science cartoon shorts).
+"""Story engine: true event → 3 Short parts (work/p0..p2) + long (all 3). 12-13.
 
   python story/make_story.py write   [--story file.json]   # Gemini picks + writes a NEW story (bank = no repeats) → work/story.json
   python story/make_story.py voice                         # edge-tts + word timings → work/voice.mp3, voice.wav, words.json
@@ -12,7 +12,9 @@ import json, os, re, sys, subprocess, asyncio, argparse, datetime, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent
 REPO = ROOT.parent
-WORK = ROOT / "work"
+WORK0 = ROOT / "work"
+WORK = WORK0 / f"p{os.environ['STORY_PART']}" if os.environ.get("STORY_PART") else WORK0
+TRUE_BANK = ROOT / "bank" / "true_stories.txt"
 BANK = REPO / "state" / "story_bank.json"
 SPEC = ROOT / "src" / "videos" / "engine" / "spec.json"
 VOICE = os.environ.get("STORY_VOICE", "en-US-AndrewNeural")
@@ -53,60 +55,81 @@ def load_bank():
     return json.loads(BANK.read_text()) if BANK.exists() else {"used": []}
 
 
+def bank_candidates(bank, n=40):
+    used = {u.get("bank") for u in bank["used"]}
+    rows = [l.strip() for l in TRUE_BANK.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    return [r for r in rows if r not in used][:n]
+
+
 def write_story(src=None):
-    WORK.mkdir(exist_ok=True)
+    """Picks ONE real event from story/bank/true_stories.txt and writes it as 3 Short parts (+ the long = all 3)."""
+    WORK0.mkdir(exist_ok=True)
     if src:
         story = json.loads(pathlib.Path(src).read_text())
     else:
         sys.path.insert(0, str(REPO)); import shortkit as K  # noqa: E401
         bank = load_bank()
-        banned = "; ".join(f"{u['key']} ({u['title']})" for u in bank["used"]) or "none yet"
-        recent = [u.get("kind") for u in bank["used"][-2:] if u.get("kind")]
+        cands = bank_candidates(bank)
+        if not cands: raise SystemExit("banka bitti: story/bank/true_stories.txt'e yeni olay ekle")
         sets_txt = "\n".join(f"- {k}: {v}" for k, v in SETS.items())
-        prompt = f"""You write ONE true, well-documented, surprising history or science story for a 55-65 second YouTube Short
-told by a narrator over a cartoon animation. Audience: US/UK adults. Tone: witty, warm, punchy, never mean.
-THE ANIMATION CAN SHOW EXACTLY ONE OF THESE SETS (pick the one that is the natural main stage of your story):
+        cand_txt = "\n".join(f"{i}. {c}" for i, c in enumerate(cands))
+        prompt = f"""You write ONE true, well-documented survival / disaster / mystery / history event as a 3-PART YouTube Shorts series
+(each part 60-75 seconds), narrated over a cartoon animation. Audience: US/UK adults. Tone: gripping, human, respectful to victims, never gory.
+CANDIDATE EVENTS (pick the FIRST one whose main stage fits one of the sets below; skip ones that cannot be shown):
+{cand_txt}
+THE ANIMATION CAN SHOW EXACTLY ONE OF THESE SETS for the whole series:
 {sets_txt}
-Prefer a set different from the last videos' sets ({", ".join(recent) or "none"}). People are simple cartoon townsfolk,
-builders, soldiers, officials, engineers or tourists (no famous faces). Must be REAL and verifiable on Wikipedia or museum/university
-pages; no myths told as fact (if it's a legend, say so). NEVER reuse any of these already-used stories: {banned}
+People are simple cartoon townsfolk, builders, soldiers, officials, engineers or tourists (no real faces). It must be REAL and verifiable
+on Wikipedia or museum/news pages; no myths told as fact (if a detail is disputed, say so).
 
-Rules for the narration:
-- 11 to 15 lines, each ONE short sentence (4-16 words). 140-170 words total. Line 0 is the hook (strange fact, no 'Did you know').
-- Concrete numbers and years. Last line = a satisfying twist or callback, no 'subscribe'.
-- Plain English, no emoji, no quotes inside lines.
+Narration rules, PER PART:
+- 12 to 15 lines, each ONE short sentence (4-16 words). 165-195 words per part. Plain English, no emoji, no quotes inside lines.
+- Part 1 line 0 = a hook (the strangest true fact, no 'Did you know'). Parts 2 and 3 line 0 = a 1-sentence recap that still hooks.
+- Part 1 and Part 2 END on a real cliffhanger (the most tense true moment, unresolved). Never write 'subscribe' or 'part 2'.
+- Part 3 resolves it and ends with a satisfying true twist or aftermath. Concrete numbers, dates, names of places.
+- The three parts read back-to-back must form one smooth full story (that is the long video).
 
 Return JSON exactly:
-{{"key": "kebab-case-unique-topic-key", "title": "YouTube title, max 70 chars, honest (no clickbait lies)",
- "description": "2-3 sentence YouTube description with the key facts", "tags": ["5-8 tags"],
+{{"bank": "the candidate line EXACTLY as written above", "key": "kebab-case-unique-topic-key",
+ "title": "YouTube title, max 60 chars, honest (no clickbait lies)",
+ "description": "3-4 sentence YouTube description with the key facts", "tags": ["6-8 tags"],
  "sources": ["1-3 URLs of real reference pages"],
- "lines": ["..."],
- "set": {{"kind": "tower"|"balloon"|"ship"|"bridge", "levels_start": 3-8 (tower only),
-          ...only the keys of the chosen set, as described above...}},
- "shots": [{{"line": n, "light": "day"|"golden", "mood": one of {MOODS},
-            "cam": one of {PRESETS}, "side": 1|-1,
-            "cast": [{{"who": one of {WHO}, "n": 1-5, "place": "on_tower"|"near"|"far"|"left"|"right",
-                       "expr": one of {EXPR}, "react": [["exact word from that line", expr]], "prop": null|"hammer", "wave": false}}
-                     | {{"march": {{"n": 6-14, "dir": 1|-1, "expr": expr}}}}],
-            "sfx": [["exact word from that line", one of {SFX}]]}}]
+ "kind": "tower"|"balloon"|"ship"|"bridge",
+ "parts": [ {{"lines": ["..."],
+             "set": {{"levels_start": 3-8 (tower only), ...only the keys of the chosen set; line numbers are THIS part's lines...}},
+             "shots": [{{"line": n, "light": "day"|"golden", "mood": one of {MOODS},
+                        "cam": one of {PRESETS}, "side": 1|-1,
+                        "cast": [{{"who": one of {WHO}, "n": 1-5, "place": "on_tower"|"near"|"far"|"left"|"right",
+                                   "expr": one of {EXPR}, "react": [["exact word from that line", expr]], "prop": null|"hammer", "wave": false}}
+                                 | {{"march": {{"n": 6-14, "dir": 1|-1, "expr": expr}}}}],
+                        "sfx": [["exact word from that line", one of {SFX}]]}}] }} , ...3 parts ]
 }}
-One shot per line (every line index exactly once, in order). Vary cameras: never the same preset twice in a row; use
-on_tower close-ups for people at the top, ground_group for small groups talking, wide/aerial/tele_top for the tower.
-Light: 'golden' for later years / endings. Use 'march' cast only for armies/crowds walking. Lean values: 0 = straight."""
-        story = K.gemini_json(prompt, temp=1.0)
-        # second pass: strict fact check of every line (dates, numbers, names); fixes go back into the same JSON
-        fix = K.gemini_json("You are a strict fact-checker for a history/science YouTube Short. Check EVERY line below against "
+In every part: one shot per line (every line index exactly once, in order). Vary cameras: never the same preset twice in a row.
+Set keys continue the story: a part starts in the state the previous part ended in (repeat that state at line 0).
+Use 'tense'/'sad' moods for danger, 'triumph'/'calm' for rescue. Use 'march' cast only for crowds walking."""
+        story = K.gemini_json(prompt, temp=0.9)
+        if story.get("bank") not in cands: raise SystemExit(f"Gemini bankada olmayan olay seçti: {story.get('bank')}")
+        if len(story.get("parts", [])) != 3: raise SystemExit("3 part gelmedi")
+        allines = [l for pt in story["parts"] for l in pt["lines"]]
+        fix = K.gemini_json("You are a strict fact-checker for a true-story YouTube series. Check EVERY line below against "
                             "well-established sources (Wikipedia-level consensus). Fix any wrong date, number, name or claim by "
                             "rewriting only that line (keep it short, same meaning if true). If the core story is a myth or "
                             "cannot be verified, set ok=false. Return JSON {\"ok\": true|false, \"lines\": [...same count...], "
-                            "\"changes\": [\"line i: what was wrong\"]}\n\n" + json.dumps(story["lines"]), temp=0.2)
+                            "\"changes\": [\"line i: what was wrong\"]}\n\n" + json.dumps(allines), temp=0.2)
         if not fix.get("ok", True): raise SystemExit("doğruluk kontrolü reddetti: " + json.dumps(fix.get("changes")))
-        if len(fix.get("lines", [])) == len(story["lines"]): story["lines"] = fix["lines"]
+        if len(fix.get("lines", [])) == len(allines):
+            k = 0
+            for pt in story["parts"]:
+                pt["lines"] = fix["lines"][k:k + len(pt["lines"])]; k += len(pt["lines"])
         print("fact-check:", fix.get("changes") or "no changes")
-        if story["key"] in {u["key"] for u in bank["used"]}:
-            raise SystemExit(f"Gemini tekrar etti: {story['key']}")
-    (WORK / "story.json").write_text(json.dumps(story, indent=1, ensure_ascii=False))
-    print("story:", story["key"], "-", story["title"], f"({sum(len(l.split()) for l in story['lines'])} words)")
+        if story["key"] in {u["key"] for u in bank["used"]}: raise SystemExit(f"Gemini tekrar etti: {story['key']}")
+    (WORK0 / "story.json").write_text(json.dumps(story, indent=1, ensure_ascii=False))
+    for i, pt in enumerate(story["parts"]):
+        d = WORK0 / f"p{i}"; d.mkdir(exist_ok=True)
+        part = {"key": f"{story['key']}-p{i + 1}", "title": story["title"], "lines": pt["lines"],
+                "set": dict(pt.get("set") or {}, kind=story.get("kind", "ship")), "shots": pt.get("shots", [])}
+        (d / "story.json").write_text(json.dumps(part, indent=1, ensure_ascii=False))
+    print("story:", story["key"], "-", story["title"], [sum(len(l.split()) for l in pt["lines"]) for pt in story["parts"]], "words")
 
 
 async def _tts(text, mp3):
@@ -225,7 +248,7 @@ def spec():
         prev_preset, prev_light = cams[-1]["preset"], light
 
     spec_ = {"id": story["key"], "duration": dur, "flash": round(ls[1] - 0.1, 2) if len(ls) > 1 else None, "set": set_, "shots": shots}
-    SPEC.write_text(json.dumps(spec_, indent=1))
+    SPEC.write_text(json.dumps(spec_, indent=1)); (WORK / "spec.json").write_text(json.dumps(spec_, indent=1))
     (WORK / "plan.json").write_text(json.dumps({"id": story["key"], "duration": dur, "sections": sections, "sfx": sfx,
                                                 "cuts": sorted(set(round(c, 2) for c in cuts))}, indent=1))
     srt = []
@@ -236,8 +259,9 @@ def spec():
 
 
 def record(video_id):
-    bank = load_bank(); story = json.loads((WORK / "story.json").read_text())
-    bank["used"].append({"key": story["key"], "title": story["title"], "kind": story["set"].get("kind", "tower"), "date": datetime.date.today().isoformat(), "video": video_id})
+    bank = load_bank(); story = json.loads((WORK0 / "story.json").read_text())
+    bank["used"].append({"key": story["key"], "title": story["title"], "kind": story.get("kind", "ship"), "bank": story.get("bank"),
+                         "date": datetime.date.today().isoformat(), "video": video_id})
     BANK.write_text(json.dumps(bank, indent=1, ensure_ascii=False))
 
 
@@ -245,6 +269,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("--story"); ap.add_argument("--video")
     a = ap.parse_args()
     if a.cmd in ("write", "all"): write_story(a.story)
-    if a.cmd in ("voice", "all"): voice()
-    if a.cmd in ("spec", "all"): spec()
+    if a.cmd in ("voice", "spec", "all"):
+        for i in range(3):
+            os.environ["STORY_PART"] = str(i); WORK = WORK0 / f"p{i}"
+            if a.cmd in ("voice", "all"): voice()
+            if a.cmd in ("spec", "all"): spec()
     if a.cmd == "record": record(a.video)

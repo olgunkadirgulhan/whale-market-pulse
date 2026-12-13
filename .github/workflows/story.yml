@@ -1,11 +1,11 @@
 name: story
 # 2026-12-05: cartoon 3D gerçek tarih/bilim hikâyeleri (story/make_story.py + genel motor story/src/videos/engine).
 # write (Gemini hikâye, tekrar yok: state/story_bank.json) → 10 parça paralel CPU render → birleştir + ses + yükle.
-# 12-05 AÇILDI (kullanıcı): günde 2 otomatik yükleme (ABD öğlen + akşam). Elle çalıştırmada upload=false → sadece artifact.
+# 12-13 FORMAT: gerçek olay (story/bank/true_stories.txt) → 3 Short part + 1 uzun (3 part arka arkaya).
+# Önce uzun yüklenir; Short'ların açıklaması + ilk yorumu uzuna link verir. Günde 1 hikâye. Elle: upload=false → sadece artifact.
 on:
   schedule:
     - cron: "7 15 * * *"
-    - cron: "7 23 * * *"
   workflow_dispatch:
     inputs:
       upload: { type: boolean, default: false }
@@ -18,8 +18,6 @@ jobs:
   write:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    outputs:
-      frames: ${{ steps.s.outputs.frames }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,9 +29,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python story/make_story.py all
-          python story/audio/story_audio.py story/work/plan.json story/work/voice.wav story/work/mix.wav
-          echo "frames=$(python -c "import json;print(round(json.load(open('story/src/videos/engine/spec.json'))['duration']*30))")" >> $GITHUB_OUTPUT
-          cp story/src/videos/engine/spec.json story/work/
+          for i in 0 1 2; do python story/audio/story_audio.py story/work/p$i/plan.json story/work/p$i/voice.wav story/work/p$i/mix.wav; done
       - uses: actions/upload-artifact@v4
         with: { name: story-work, path: story/work, retention-days: 7 }
 
@@ -43,7 +39,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: true
-      matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
+      matrix: { sp: [0, 1, 2], part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
     defaults: { run: { working-directory: story } }
     steps:
       - uses: actions/checkout@v4
@@ -52,14 +48,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: story/package-lock.json }
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: cp work/spec.json src/videos/engine/spec.json && npm ci --no-audit --no-fund
+      - run: cp work/p${{ matrix.sp }}/spec.json src/videos/engine/spec.json && npm ci --no-audit --no-fund
       - run: |
-          N=${{ needs.write.outputs.frames }}; P=${{ matrix.part }}
+          N=$(python3 -c "import json;print(round(json.load(open('work/p${{ matrix.sp }}/spec.json'))['duration']*30))"); P=${{ matrix.part }}
           A=$(( N * P / 10 )); B=$(( N * (P + 1) / 10 - 1 ))
-          npx remotion render src/index.ts EngineShort out/p$P.mp4 --frames=$A-$B --scale=1 --gl=swangle \
+          npx remotion render src/index.ts EngineShort out/s${{ matrix.sp }}_p$P.mp4 --frames=$A-$B --scale=1 --gl=swangle \
             --concurrency=$(nproc) --timeout=240000 --crf=18 --log=error
       - uses: actions/upload-artifact@v4
-        with: { name: "part-${{ matrix.part }}", path: "story/out/p${{ matrix.part }}.mp4", retention-days: 3 }
+        with: { name: "part-${{ matrix.sp }}-${{ matrix.part }}", path: "story/out/s${{ matrix.sp }}_p${{ matrix.part }}.mp4", retention-days: 3 }
 
   publish:
     needs: [write, render]
@@ -77,13 +73,34 @@ jobs:
       - run: pip install -q requests google-api-python-client google-auth Pillow numpy
       - run: |
           cd story
-          ls -la parts work
-          for i in 0 1 2 3 4 5 6 7 8 9; do echo "file '$(realpath $(find parts -name p$i.mp4 | head -1))'"; done > work/list.txt
-          ffmpeg -y -loglevel error -f concat -safe 0 -i work/list.txt -i work/mix.wav -map 0:v -map 1:a \
-            -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart work/final.mp4
-          ffprobe -v error -show_entries format=duration -of csv=p=0 work/final.mp4
+          for s in 0 1 2; do
+            for i in 0 1 2 3 4 5 6 7 8 9; do echo "file '$(realpath $(find parts -name s${s}_p$i.mp4 | head -1))'"; done > work/list$s.txt
+            ffmpeg -y -loglevel error -f concat -safe 0 -i work/list$s.txt -i work/p$s/mix.wav -map 0:v -map 1:a \
+              -c:v copy -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart work/short$s.mp4
+          done
+          # uzun = 3 part arka arkaya; 3 dk altındaysa YouTube Short sayar → sonuna sessiz kare ekle (en az 185 sn)
+          ffmpeg -y -loglevel error -i work/short0.mp4 -i work/short1.mp4 -i work/short2.mp4 \
+            -filter_complex "[0:v][0:a][1:v][1:a][2:v][2:a]concat=n=3:v=1:a=1[v][a]" -map "[v]" -map "[a]" \
+            -c:v libx264 -crf 20 -preset veryfast -c:a aac -b:a 192k work/long_raw.mp4
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 work/long_raw.mp4)
+          PAD=$(python3 -c "print(max(0, 186 - $D))")
+          ffmpeg -y -loglevel error -i work/long_raw.mp4 -vf "tpad=stop_mode=clone:stop_duration=$PAD" -af "apad=pad_dur=$PAD" \
+            -c:v libx264 -crf 20 -preset veryfast -c:a aac -b:a 192k -movflags +faststart work/long.mp4
+          for f in short0 short1 short2 long; do echo "$f $(ffprobe -v error -show_entries format=duration -of csv=p=0 work/$f.mp4)"; done
+          python3 - <<'PY'
+          import re
+          ts = lambda x: f"{int(x//3600):02d}:{int(x%3600//60):02d}:{int(x%60):02d},{int(round(x%1*1000))%1000:03d}"
+          sec = lambda t: (lambda h,m,s,ms: int(h)*3600+int(m)*60+int(s)+int(ms)/1000)(*re.split('[:,]', t))
+          import subprocess; off, out, n = 0.0, [], 1
+          for s in range(3):
+              for blk in open(f'work/p{s}/captions.srt').read().strip().split('\n\n'):
+                  L = blk.split('\n'); a, b = L[1].split(' --> ')
+                  out.append(f"{n}\n{ts(sec(a)+off)} --> {ts(sec(b)+off)}\n" + '\n'.join(L[2:]) + '\n'); n += 1
+              off += float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f'work/short{s}.mp4']))
+          open('work/long.srt','w').write('\n'.join(out))
+          PY
       - uses: actions/upload-artifact@v4
-        with: { name: story-final, path: "story/work/final.mp4\nstory/work/captions.srt\nstory/work/story.json", retention-days: 14 }
+        with: { name: story-final, path: "story/work/short*.mp4\nstory/work/long.mp4\nstory/work/long.srt\nstory/work/story.json", retention-days: 14 }
       - if: inputs.upload || github.event_name == 'schedule'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -92,18 +109,25 @@ jobs:
         run: |
           python - <<'EOF'
           import json, datetime, subprocess, shortkit as K
+          if datetime.date.today().isoformat() == '2026-12-14': raise SystemExit('12-14 kota eski videoları gizlemeye ayrıldı, yükleme yok')
           s = json.load(open('story/work/story.json'))
-          pa = (datetime.datetime.utcnow() + datetime.timedelta(minutes=20)).strftime('%Y-%m-%dT%H:%M:%SZ')
-          desc = s['description'] + '\n\nSources:\n' + '\n'.join(s.get('sources', []))
-          vid = K.upload('story/work/final.mp4', s['title'] + ' #shorts', desc, s.get('tags', []), pa, category='27')
-          try:
-              K.yt_client().captions().insert(part='snippet', body={'snippet': {'videoId': vid, 'language': 'en', 'name': 'English'}},
-                  media_body='story/work/captions.srt').execute()
+          now = datetime.datetime.utcnow(); at = lambda m: (now + datetime.timedelta(minutes=m)).strftime('%Y-%m-%dT%H:%M:%SZ')
+          src = '\n\nSources:\n' + '\n'.join(s.get('sources', []))
+          yt = K.yt_client()
+          long_id = K.upload('story/work/long.mp4', s['title'] + ' (Full Story)', s['description'] + src, s.get('tags', []), at(20), category='27')
+          try: yt.captions().insert(part='snippet', body={'snippet': {'videoId': long_id, 'language': 'en', 'name': 'English'}}, media_body='story/work/long.srt').execute()
           except Exception as e: print('caption upload failed:', e)
-          subprocess.run(['python', 'story/make_story.py', 'record', '--video', vid], check=True)
-          print('uploaded', vid)
-          ch = K.yt_client().channels().list(part='snippet', mine=True).execute()['items'][0]['snippet']['title']
-          print('CHANNEL_TITLE', ch)
+          link = f'https://youtu.be/{long_id}'
+          for i in range(3):
+              sid = K.upload(f'story/work/short{i}.mp4', f"{s['title'][:60]} | Part {i + 1}/3 #shorts",
+                             f'Full story (all 3 parts): {link}\n\n' + s['description'] + src, s.get('tags', []), at(25 + i * 240), category='27')
+              try: yt.captions().insert(part='snippet', body={'snippet': {'videoId': sid, 'language': 'en', 'name': 'English'}}, media_body=f'story/work/p{i}/captions.srt').execute()
+              except Exception as e: print('caption upload failed:', e)
+              try: yt.commentThreads().insert(part='snippet', body={'snippet': {'videoId': sid, 'topLevelComment': {'snippet': {'textOriginal': f'Full story here: {link}'}}}}).execute()
+              except Exception as e: print('comment failed (zamanlanmış videoya yorum olmayabilir):', e)
+              print('short', i + 1, sid)
+          subprocess.run(['python', 'story/make_story.py', 'record', '--video', long_id], check=True)
+          print('uploaded long', long_id)
           EOF
           git config user.name "story-bot"; git config user.email "story-bot@users.noreply.github.com"
           git add state/story_bank.json && git commit -m "story: kayıt $(date -u +%F-%H%M)" && git pull --rebase -q && git push
