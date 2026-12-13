@@ -1,0 +1,16 @@
+name: privatize-old
+on:
+  workflow_dispatch:
+    inputs:
+      dry: {default: "1"}
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          CID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          CS: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          RT: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          DRY: ${{ inputs.dry }}
+        run: python3 tools/privatize_old.py
