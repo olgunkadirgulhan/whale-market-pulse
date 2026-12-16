@@ -4,6 +4,7 @@
   python story/make_story.py voice                         # edge-tts + word timings → work/voice.mp3, voice.wav, words.json
   python story/make_story.py spec                          # story + words → src/videos/engine/spec.json + work/plan.json + work/captions.srt
   python story/make_story.py all     [--story file.json]   # the three above
+  python story/make_story.py tale    [--key k]             # 2026-12-17 DAILY FORMAT: next hand-written story (bank/tales.py), ONE Short → work/p0
 
 The LLM never writes coordinates: it picks camera PRESETS, cast groups and set keys tied to line numbers / words;
 this script turns them into seconds from the real voice timings and validates every enum.
@@ -49,6 +50,23 @@ SPOTS = {  # local [dx, dz] metres per set for cast places (see FRAME in story.t
  "bridge": {"near": [32, -9], "far": [34, 8], "left": [32, -16], "right": [32, 5]},
 }
 SET_KEYS = {"tower": ["lean", "levels", "sink"], "balloon": ["alt", "drift", "inflate"], "ship": ["roll", "sink", "sails"], "bridge": ["bounce", "drop"]}
+
+
+DEFAULTS = {"lean": 0, "sink": 0, "alt": 0, "drift": 0, "inflate": 1, "roll": 0, "sails": 1, "bounce": 0, "drop": 0}
+
+
+def write_tale(key=None):
+    """Next unused hand-written story → work/story.json + work/p0/story.json. Exit code 3 = no story left."""
+    sys.path.insert(0, str(ROOT / "bank")); import tales
+    used = {u["key"] for u in load_bank()["used"]}
+    t = next((x for x in tales.TALES if (x["key"] == key if key else x["key"] not in used)), None)
+    if not t: print("hikâye kalmadı: story/bank/tales.py'ye yeni hikâye ekle"); raise SystemExit(3)
+    story = tales.build(t); pt = story["parts"][0]
+    (WORK0 / "p0").mkdir(parents=True, exist_ok=True)
+    (WORK0 / "story.json").write_text(json.dumps(story, indent=1, ensure_ascii=False))
+    (WORK0 / "p0" / "story.json").write_text(json.dumps({"key": t["key"], "title": t["title"], "q": t["q"], "emo": story["emo"], "lines": pt["lines"],
+        "set": dict(pt["set"], kind=t["kind"], hold=True), "shots": pt["shots"]}, indent=1, ensure_ascii=False))
+    print("tale:", t["key"], "-", t["title"])
 
 
 def load_bank():
@@ -188,9 +206,19 @@ def spec():
 
     st = story["set"]; kind = st.get("kind") if st.get("kind") in SETS else "tower"
     keys = lambda arr: [[round(T(l), 2), float(v)] for l, v in (arr or [])]
-    set_ = {"kind": kind}
-    for k in SET_KEYS[kind]:
-        if st.get(k): set_[k] = keys(st[k])
+    if st.get("hold"):  # tales: a value belongs to its line; it stays until the next one, the change is played at the start of the line
+        def keys(arr, first=None):
+            out, prev = [], first
+            for l, v in arr or []:
+                t, v = T(l), float(v)
+                if prev is None or l <= 1: out += ([[round(t - 0.12, 2), prev]] if prev is not None and l else []) + [[round(t - 0.1, 2) if l else 0, v]]
+                else: out += [[round(t + 0.2, 2), prev], [round(min(t + 2.4, (le[int(l)])), 2), v]]
+                prev = v
+            return out
+        set_ = {"kind": kind}
+        for k in SET_KEYS[kind]:
+            if st.get(k): set_[k] = keys(st[k], None if st[k][0][0] == 0 else DEFAULTS.get(k, st.get("levels_start", 8)))
+    else: set_ = {"kind": kind, **{k: keys(st[k]) for k in SET_KEYS[kind] if st.get(k)}}
     if kind == "tower":
         set_["lean"] = set_.get("lean") or [[0, 0]]; set_["curve"] = 0
         set_["levels"] = [[0, float(st.get("levels_start", 8))]] + set_.get("levels", [])
@@ -209,14 +237,23 @@ def spec():
         t0 = 0.0 if li == 0 else round(ls[li] - 0.1, 2)
         t1 = round(ls[li + 1] - 0.1, 2) if li + 1 < len(ls) else dur
         preset = s.get("cam") if s.get("cam") in PRESETS else "wide"
-        if preset == prev_preset: preset = PAIR[preset]
+        if st.get("hold"):  # framings checked by eye on every set (2026-12-17)
+            if preset == "crowd_wide": preset = "ground_low"
+            if preset == "top_tight" and (kind == "ship" or not any(c.get("n") == 1 for c in s.get("cast", []))): preset = "top_close"
+        if preset == "ground_low" and st.get("hold") and kind in ("bridge", "ship"): preset = "ground_group"  # that angle shows only the quay wall there
+        if preset == prev_preset and not st.get("hold"): preset = PAIR[preset]
         light = "golden" if s.get("light") == "golden" else "day"
         side = -1 if s.get("side") == -1 else 1
         cams = [{"t": t0, "preset": preset, "side": side}]
         if t1 - t0 > 4.6:  # long line: second framing on the middle word
             a, b = rng[li]; mid = words[(a + b) // 2]["s"]
-            cams.append({"t": round(mid, 2), "preset": PAIR[preset], "side": side, "cut": True}); cuts.append(mid)
-        if li == len(story["lines"]) - 1 and t1 - t0 > 3: cams = [{"t": t0, "preset": "finale_crane", "side": side}]
+            alt = PAIR[preset] if not (st.get("hold") and preset == "ground_group" and kind in ("bridge", "ship")) else "wide"; who = [c for c in s.get("cast", []) if "who" in c]
+            up, down = any(c.get("place") == "on_tower" for c in who), any(c.get("place") != "on_tower" for c in who)
+            if st.get("hold") and alt == "top_tight" and (kind == "ship" or not any(c.get("n") == 1 for c in who)): alt = "wide"
+            if alt in ("top_close", "top_tight", "tele_top") and not up: alt = "ground_group" if down and preset != "ground_group" else "low_hero"  # no empty frames
+            if alt in ("ground_group", "ground_low", "base_close", "crowd_wide") and not down and alt != "wide": alt = "top_close" if up and preset != "top_close" else "wide"
+            cams.append({"t": round(mid, 2), "preset": alt, "side": side, "cut": True}); cuts.append(mid)
+        if li == len(story["lines"]) - 1 and t1 - t0 > 3 and (not st.get("hold") or preset in ("low_hero", "wide")): cams = [{"t": t0, "preset": "finale_crane", "side": side}]
         cast = []
         for c in s.get("cast", [])[:3]:
             if "march" in c and kind == "bridge":
@@ -230,7 +267,11 @@ def spec():
             place = c.get("place", "near"); n = max(1, min(5, int(c.get("n", 2))))
             g = {"who": who, "n": n, "expr": c.get("expr") if c.get("expr") in EXPR else "neutral",
                  "at": spots.get(place, spots["near"])}
-            if place == "on_tower": g["onTower"] = 21; g["spacing"] = 2.4; n = g["n"] = min(n, 3)
+            if place == "on_tower": g["onTower"] = 21; g["spacing"] = 1.5 if st.get("hold") and kind == "ship" else 2.4; n = g["n"] = min(n, 3)
+            if place == "on_tower" and st.get("hold") and kind == "tower":  # stand on the roof, not behind the gallery columns
+                lv = int(max([v for l, v in st.get("levels", []) if l <= li][-1:] or [st.get("levels_start", 8)]))
+                g["onTower"] = sum([9, 6, 6, 6, 6, 6, 6, 5.5][:lv])
+                for cm in cams: cm["h"] = g["onTower"] + 1.4
             rx = [[round(wt, 2), e] for w, e in (c.get("react") or []) if e in EXPR and (wt := word_t(li, w)) is not None]
             if rx: g["react"] = rx
             if c.get("prop") == "hammer": g["prop"] = "hammer"
@@ -249,8 +290,8 @@ def spec():
         shots.append(shot)
         sections.append({"t0": t0, "t1": t1, "mood": s.get("mood") if s.get("mood") in MOODS else "bright",
                          "hit": bool(li) and s.get("mood") == "tense" and sections and sections[-1]["mood"] != "tense"})
-        for w, kind in s.get("sfx", []) or []:
-            if kind in SFX: sfx.append({"t": round(word_t(li, w, ls[li]), 2), "kind": kind})
+        for w, fx in s.get("sfx", []) or []:
+            if fx in SFX: sfx.append({"t": round(word_t(li, w, ls[li]), 2), "kind": fx})
         prev_preset, prev_light = cams[-1]["preset"], light
 
     spec_ = {"id": story["key"], "duration": dur, "flash": round(ls[1] - 0.1, 2) if len(ls) > 1 else None, "set": set_, "shots": shots}
@@ -272,9 +313,11 @@ def record(video_id):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("--story"); ap.add_argument("--video")
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("--story"); ap.add_argument("--video"); ap.add_argument("--key")
     a = ap.parse_args()
     if a.cmd in ("write", "all"): write_story(a.story)
+    if a.cmd == "tale":
+        write_tale(a.key); os.environ["STORY_PART"] = "0"; WORK = WORK0 / "p0"; voice(); spec()
     if a.cmd in ("voice", "spec", "all"):
         for i in range(3):
             os.environ["STORY_PART"] = str(i); WORK = WORK0 / f"p{i}"

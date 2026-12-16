@@ -13,3 +13,7 @@ story/work/
 story/out/
 story/parts/
 __pycache__/
+story/node_modules
+story/work
+story/out
+__pycache__/

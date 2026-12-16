@@ -1,7 +1,5 @@
 name: privatize-old
 on:
-  schedule:
-    - cron: "0 12 14 12 *"
   workflow_dispatch:
     inputs:
       dry: {default: "1"}
