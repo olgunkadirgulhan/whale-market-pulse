@@ -1,0 +1,53 @@
+name: story-long
+# Haftalık uzun video: son 8 günün Tiny Tales Short'ları → tek 16:9 video (giriş + bölümler). Pazar 15:00 UTC.
+on:
+  schedule:
+    - cron: "0 15 * * 0"
+  workflow_dispatch:
+    inputs:
+      upload: { type: boolean, default: false }
+      days: { type: string, default: "8" }
+permissions:
+  contents: read
+  actions: read
+concurrency: { group: story-long, cancel-in-progress: false }
+jobs:
+  long:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DAYS: ${{ inputs.days || '8' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null
+          pip install -q requests google-api-python-client google-auth Pillow numpy
+      - name: haftanın hikâyeleri
+        run: |
+          SINCE=$(date -u -d "$DAYS days ago" +%FT%TZ)
+          for r in $(gh run list -R $GITHUB_REPOSITORY -w story.yml --event schedule --status success -L 40 \
+                       --json databaseId,createdAt -q ".[]|select(.createdAt > \"$SINCE\")|.databaseId"); do
+            gh run download $r -R $GITHUB_REPOSITORY -n story-final -D tales/$r 2>/dev/null && echo "ok $r" || rm -rf tales/$r
+          done
+          ls tales
+      - run: |
+          python story/long.py tales work/long.mp4 work/long.json
+          for s in 2 20 60 150; do ffmpeg -loglevel error -y -ss $s -i work/long.mp4 -frames:v 1 -vf scale=960:-2 work/f$s.jpg || true; done
+      - uses: actions/upload-artifact@v4
+        with: { name: long-frames, path: "work/*.jpg\nwork/long.json", retention-days: 7 }
+      - if: inputs.upload || github.event_name == 'schedule'
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python - <<'EOF'
+          import json, datetime as D, shortkit as K
+          m = json.load(open('work/long.json'))
+          pa = (D.datetime.now(D.timezone.utc) + D.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
+          vid = K.upload('work/long.mp4', m['title'], m['description'], m['tags'], pa, category='27')
+          print('uploaded long', vid, pa, m['duration'], 's')
+          EOF
