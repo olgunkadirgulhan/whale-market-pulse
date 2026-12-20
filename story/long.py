@@ -34,7 +34,8 @@ def dur(mp4):
 def text_block(d, x, y, w, lines, size, fill=(255, 255, 255)):
     f = font(size)
     for ln in lines:
-        for row in textwrap.wrap(ln, width=max(8, int(w / (size * 0.56)))):
+        ln = "".join(ch for ch in ln if ord(ch) < 0x2190).strip()   # emoji DejaVu'da kutu çıkar
+        for row in textwrap.wrap(ln, width=max(8, int(w / (size * 0.62)))):
             d.text((x, y), row, font=f, fill=fill, stroke_width=max(2, size // 14), stroke_fill=(20, 20, 30))
             y += int(size * 1.25)
         y += size // 2
@@ -49,7 +50,7 @@ def panel_png(path, n, total, title):
     y = text_block(d, pad, 330, pw, [f"STORY {n} OF {total}"], 40, (255, 214, 90))
     text_block(d, pad, y + 10, pw, [title], 52)
     rx = X0 + VW + pad
-    d.rounded_rectangle((rx - 24, 380, W - pad + 24, 700), 36, fill=(10, 14, 30, 150))
+    d.rounded_rectangle((rx - 24, 380, W - pad + 24, 730), 36, fill=(10, 14, 30, 150))
     y = text_block(d, rx, 410, pw, ["TINY TALES", "OF HISTORY"], 50, (255, 214, 90))
     text_block(d, rx, y + 10, pw, ["True stories,", "told small."], 38)
     im.save(path)
