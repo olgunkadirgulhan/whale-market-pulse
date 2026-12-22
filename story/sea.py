@@ -20,7 +20,7 @@ class D:
         s.tr("hole", (0, 0)); s.tr("sails", (0, 1)); s.tr("moon.red", (0, 0)); s.tr("ice.on", (0, 1))
     def tr(s, name, *kv):
         k = s.TR.setdefault(name, [])
-        while k and k[-1][0] > kv[0][0]: k.pop()                        # a cut wins over an animation that ran past it
+        while k and k[-1][0] >= kv[0][0]: k.pop()                        # a cut wins over an animation that ran past it
         if k: k.append([round(kv[0][0] - .001, 3), k[-1][1]])
         k += [[round(t, 3), v] for t, v in kv]
     def pose(s, obj, t, **v): [s.tr(f"{obj}.{k}", (t, x)) for k, x in v.items()]

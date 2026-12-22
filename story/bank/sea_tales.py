@@ -21,15 +21,15 @@ SEA = [
 
  dict(key="poon-lim-raft-1942", q="133 DAYS ALONE ON A RAFT", title="133 Days Alone on a Wooden Raft 🌊", tags=["poon lim", "survival", "world war 2", "ocean"], src=[W + "Poon_Lim"],
   desc="In November 1942 the sailor Poon Lim survived the sinking of his ship and lived alone on a small wooden raft in the South Atlantic for 133 days.", lines=[
-  N("This man lived alone on a wooden raft for one hundred and thirty three days.", X("raft", sharks=2, cast="sailor:1:nervous"), ("for", X("raftup")), mood="tense"),
-  N("His name was Poon Lim. In 1942, his ship was hit in the South Atlantic, and sank in about two minutes.", X("raft", cast="sailor:1:neutral"), ("in", X("raftfar", light="storm")), mood="sad", emo="🚢"),
-  N("He swam for two hours. Then he found this raft, only eight feet wide.", X("raftfar"), ("then", X("raft", cast="sailor:1:relief")), emo="🛟"),
-  N("It had some biscuits, chocolate, and a little water. After about two months, the food was gone.", X("raft", cast="sailor:1:smile", rx=[("after", "pained")]), ("after", X("raft", m=-1, cast="sailor:1:pained", light="golden")), mood="sad", emo="🍫"),
-  N("So he took the spring out of his flashlight, and bent it into a fish hook.", X("raft", cast="sailor:1:grin"), emo="🔦", sfx=[("spring", "clink")]),
-  N("He caught fish and birds, and when it rained, he drank.", X("raft", cast="sailor:1:laugh", m=-1), ("when", X("raft", light="storm", cast="sailor:1:relief_open")), emo="🎣", sfx=[("rained", "splash")]),
-  N("Even the sharks came close to his little raft.", X("raft", sharks=2, cast="sailor:1:shock"), mood="tense", emo="🦈"),
-  N("Finally, near Brazil, three fishermen picked him up. And he could still walk on his own.", X("raftfar", light="golden"), ("and", X("raft", light="golden", mode="stand", cast="sailor:1:smile", wave=1)), mood="triumph", emo="🇧🇷"),
-  N("People told him it was a world record. He said, I hope no one will ever have to break it.", X("raft", cast="sailor:1:neutral", light="golden"), ("he", X("raftup", light="golden")), mood="calm")]),
+  N("This man lived alone on a wooden raft for one hundred and thirty three days.", X("raft", sharks=2, cast="poon:1:nervous"), ("for", X("raftup", cast="poon:1:pained")), mood="tense"),
+  N("His name was Poon Lim. In 1942, his ship was hit in the South Atlantic, and sank in about two minutes.", X("raft", cast="poon:1:neutral"), ("in", X("raftfar", light="storm", cast="poon:1:pained")), mood="sad", emo="🚢"),
+  N("He swam for two hours. Then he found this raft, only eight feet wide.", X("raftfar", cast="poon:1:pained"), ("then", X("raft", cast="poon:1:relief")), emo="🛟"),
+  N("It had some biscuits, chocolate, and a little water. After about two months, the food was gone.", X("raft", cast="poon:1:smile", rx=[("after", "pained")]), ("after", X("raft", m=-1, cast="poon:1:pained", light="golden")), mood="sad", emo="🍫"),
+  N("So he took the spring out of his flashlight, and bent it into a fish hook.", X("raft", cast="poon:1:grin"), emo="🔦", sfx=[("spring", "clink")]),
+  N("He caught fish and birds, and when it rained, he drank.", X("raft", cast="poon:1:laugh", m=-1), ("when", X("raft", light="storm", cast="poon:1:relief_open")), emo="🎣", sfx=[("rained", "splash")]),
+  N("Even the sharks came close to his little raft.", X("raft", sharks=2, cast="poon:1:shock"), mood="tense", emo="🦈"),
+  N("Finally, near Brazil, three fishermen picked him up. And he could still walk on his own.", X("raftfar", light="golden", cast="poon:1:pained"), ("and", X("raft", light="golden", mode="stand", cast="poon:1:smile", wave=1)), mood="triumph", emo="🇧🇷"),
+  N("People told him it was a world record. He said, I hope no one will ever have to break it.", X("raft", cast="poon:1:neutral", light="golden"), ("he", X("raftup", light="golden", cast="poon:1:pained")), mood="calm")]),
 
  dict(key="columbus-eclipse-1504", q="HE USED THE MOON TO GET FOOD", title="Columbus Tricked an Island With the Moon 🌕", tags=["columbus", "lunar eclipse", "jamaica", "moon"], src=[W + "March_1504_lunar_eclipse"], ship=dict(flag="es", side="#6b4632", band="#8a5f3f", ports=False, name="CAPITANA"),
   desc="Stranded in Jamaica, Columbus used an astronomer's almanac to predict the lunar eclipse of February 29, 1504, and frightened the islanders into feeding his crew again.", lines=[

@@ -511,10 +511,11 @@ const PIRATE = [0, 1, 2, 3].map((v): Outfit => ({ jacket: ["#7a2f3a", "#3b3a4a",
 const BLACKBEARD: Outfit = { jacket: "#26222e", pants: "#3a2430", boots: "#1d1b22", hat: "tophat", buttons: "#e8c45a", sash: "#c4343b", moustache: "#17121a", build: "stout", skin: SKINS[1] };
 const ISLANDER = [0, 1, 2, 3].map((v): Outfit => ({ jacket: ["#d98a4a", "#e6c98a", "#b8563f", "#6f9a6a"][v], pants: "#8a5a3a", boots: "#8a5a3a", hat: "hair", hair: "#1f1714", skin: ["#c99067", "#b87d55"][v % 2] }));
 const ADMIRAL: Outfit = { jacket: "#7a2f3a", pants: "#3a2f2a", boots: "#2e2320", hat: "cap", cap: "#3a2430", buttons: "#e8c45a", belt: "#3a2f2a", moustache: "#5a4634", skin: SKINS[1] };
+const POON: Outfit = { jacket: "#f1e6cf", pants: "#33415c", boots: "#2e2320", hat: "hair", hair: "#17130f", skin: SKINS[1] };
 const DOCTOR: Outfit = { jacket: "#3f5f4a", pants: "#e9dfc8", boots: "#1d1b22", hat: "hair", hair: "#e6e2da", buttons: "#e8c45a", skin: SKINS[0] };
 const SICK = [0, 1, 2, 3].map((v): Outfit => ({ ...SAILOR[v], skin: ["#dfe3c0", "#e2dcb4", "#d6dcc0", "#cbbf95"][v] }));
 const FUR = [0, 1, 2, 3].map((v): Outfit => ({ jacket: ["#8a5f3c", "#5d6f86", "#a8743f", "#4f5a4a"][v], pants: "#4a3f3a", boots: "#2e2320", hat: "cap", cap: ["#6b4a30", "#c4343b", "#3b4a6a", "#d9a53a"][v], skin: SKINS[v], moustache: v === 1 ? "#5a3a24" : undefined }));
-const OUTFITS: Record<string, Outfit[]> = { pirate: PIRATE, blackbeard: [BLACKBEARD], admiral: [ADMIRAL], islander: ISLANDER, doctor: [DOCTOR], sick: SICK, fur: FUR, sailor: SAILOR, mate: [MATE], melville: [MELVILLE], builder: BUILDER, old: OLD, official: [OFFICIAL], warrior: WARRIOR, engineer: ENGINEER, tourist: TOURIST };
+const OUTFITS: Record<string, Outfit[]> = { pirate: PIRATE, blackbeard: [BLACKBEARD], admiral: [ADMIRAL], poon: [POON], islander: ISLANDER, doctor: [DOCTOR], sick: SICK, fur: FUR, sailor: SAILOR, mate: [MATE], melville: [MELVILLE], builder: BUILDER, old: OLD, official: [OFFICIAL], warrior: WARRIOR, engineer: ENGINEER, tourist: TOURIST };
 const marchSpec = (out: Stage, cam: CamInfo, t: number, m: { t0: number; at: [number, number]; dir: 1 | -1; n: number; expr: Expr }) =>
   marchers(out, cam, t, m.t0, ground(m.at[0], 0)[0], m.dir, ground(0, m.at[1])[2], m.n, m.expr);
 /** the cast of one shot, straight from the spec: groups stand at [dx, dz] from the set origin (or on the tower at onTower m) */
