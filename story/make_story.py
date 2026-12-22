@@ -61,12 +61,32 @@ def write_tale(key=None):
     used = {u["key"] for u in load_bank()["used"]}
     t = next((x for x in tales.TALES if (x["key"] == key if key else x["key"] not in used)), None)
     if not t: print("hikâye kalmadı: story/bank/tales.py'ye yeni hikâye ekle"); raise SystemExit(3)
+    if t["kind"] == "sea": return write_sea(t)
     story = tales.build(t); pt = story["parts"][0]
     (WORK0 / "p0").mkdir(parents=True, exist_ok=True)
     (WORK0 / "story.json").write_text(json.dumps(story, indent=1, ensure_ascii=False))
     (WORK0 / "p0" / "story.json").write_text(json.dumps({"key": t["key"], "title": t["title"], "q": t["q"], "emo": story["emo"], "lines": pt["lines"],
         "set": dict(pt["set"], kind=t["kind"], hold=True), "shots": pt["shots"]}, indent=1, ensure_ascii=False))
     print("tale:", t["key"], "-", t["title"])
+
+
+def write_sea(t):
+    """open-sea tale (bank/sea_tales.py): the director (sea.py) plans the shots after the voice exists"""
+    (WORK0 / "p0").mkdir(parents=True, exist_ok=True); lines = [l["text"] for l in t["lines"]]; emo = [l["emo"] for l in t["lines"]]
+    (WORK0 / "story.json").write_text(json.dumps(dict(key=t["key"], kind="sea", q=t["q"], title=t["title"], description=t["desc"], tags=t["tags"] + ["true story", "history shorts"],
+        sources=t["src"], bank=None, emo=emo, parts=[dict(lines=lines)]), indent=1, ensure_ascii=False))
+    (WORK0 / "p0" / "story.json").write_text(json.dumps({"key": t["key"], "title": t["title"], "q": t["q"], "emo": emo, "lines": lines, "set": {"kind": "sea"}, "shots": []}, indent=1, ensure_ascii=False))
+    print("tale:", t["key"], "-", t["title"])
+
+
+def sea_spec(story, words):
+    import sea, sea_tales
+    t = next(x for x in sea_tales.SEA if x["key"] == story["key"]); sp, plan = sea.direct(t, words, align)
+    for p in (SPEC, WORK / "spec.json"): p.write_text(json.dumps(sp))
+    (WORK / "plan.json").write_text(json.dumps(plan, indent=1)); rng = align(story["lines"], words)
+    ts = lambda x: f"{int(x // 3600):02d}:{int(x % 3600 // 60):02d}:{int(x % 60):02d},{int(round(x % 1 * 1000)) % 1000:03d}"
+    (WORK / "captions.srt").write_text("\n".join(f"{i + 1}\n{ts(words[a]['s'])} --> {ts(words[b]['e'])}\n{l}\n" for i, (l, (a, b)) in enumerate(zip(story["lines"], rng))))
+    print("spec (sea):", len(sp["shots"]), "shots,", sp["duration"], "s,", int(sp["duration"] * 30), "frames")
 
 
 def load_bank():
@@ -193,6 +213,9 @@ def align(lines, words):
 
 def spec():
     story = json.loads((WORK / "story.json").read_text()); words = json.loads((WORK / "words.json").read_text())
+    if (story.get("set") or {}).get("kind") == "sea":
+        for d in (ROOT, ROOT / "bank"): sys.path.insert(0, str(d))
+        return sea_spec(story, words)
     rng = align(story["lines"], words)
     ls = [words[a]["s"] for a, _ in rng] ; le = [words[b]["e"] for _, b in rng]
     dur = round(le[-1] + 1.6, 2)

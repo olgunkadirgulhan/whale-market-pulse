@@ -41,13 +41,13 @@ export type BridgeState = { bounce: number; drop: number; snap: number; collapse
 export const deckY = (z: number, b: BridgeState) => D0 + b.bounce * shapeZ(z) - b.drop * DROP_H * dropW(z);
 
 // ---------------- shots ----------------
-export type Light = "day" | "golden";
+export type Light = "day" | "golden" | "night" | "storm";
 export type Crowd = "march" | "fall" | "water" | "bank" | "tourists" | "none";
 export type ShotDef = { id: number; a: number; b: number; light: Light; crowd: Crowd; tau: (t: number) => number; towns?: boolean };
 // shots come from the spec (spec.json): shot i runs from its start time to the next one's
 const FR = (s: number) => Math.round(s * FPS);
 export const SHOTS: ShotDef[] = SPEC.shots.map((s, i) => ({ id: i + 1, a: FR(s.t), b: i + 1 < SPEC.shots.length ? FR(SPEC.shots[i + 1].t) : TOTAL,
-  light: s.light ?? "day", crowd: "none", tau: (t: number) => t }));
+  light: s.light ?? "day", crowd: "none", ...(s.sunAz != null ? { sunAz: s.sunAz, sunEl: s.sunEl } : {}), tau: (t: number) => t }));
 export const XFADE: Record<number, number> = Object.fromEntries(SPEC.shots.map((s, i) => [i + 1, s.xfade ?? 0]).filter(([, x]) => x));
 export const FLASH_AT = SPEC.flash != null ? FR(SPEC.flash) : -99;
 
@@ -106,6 +106,7 @@ export const FRAME: Frame = KIND === "balloon"
   ? { O: [SHIP_O[0], 0, SHIP_O[2]], yaw: 0, k: 0.75, gy: D0, top: (_h, t, dx, dz) => shipPoint(t, dx * 1.4, Math.max(-3.4, dz * 0.55)) }
   : KIND === "bridge"
   ? { O: [0, 0, 0], yaw: Math.PI / 2, k: 0.6, gy: D0, top: (_h, t, dx, dz) => [Math.max(-1.6, dz * 0.25), D0 + bridgeBounce(t) * 0.4 - bridgeDrop(t) * 6.6 * 0.5, dx * 1.6] }
+  : KIND === "sea" ? { O: [0, 0, 0], yaw: 0, k: 1, gy: 0, top: (_h, _t, dx, dz) => [dx, 4, dz] }
   : { O: TB, yaw: 0, k: 1, gy: 0, top: (h, t, dx, dz) => towerPoint(h, t, dx, dz) };
 /** local (x, y, z) around the frame origin -> world; s = scale (1 for human-scale offsets) */
 export const W = (x: number, y: number, z: number, s = FRAME.k): V3 => {
@@ -199,6 +200,11 @@ const SUBJ = (f: number, tower: V3): V3 => {
   return tower;
 };
 const PRESETS: Record<CamPreset, Pre> = {
+  raw: (c, f) => { // free camera: quadratic path p[0..2], look l[0..1], fov f[0..1] from c.t to c.end
+    const x = clamp01((f / FPS - c.t) / ((c.end ?? c.t + 3) - c.t)), u = c.ease === "lin" ? x : c.ease === "out" ? 1 - (1 - x) ** 3 : c.ease === "in" ? x * x : 0.35 * x + 0.65 * smooth(x);
+    const p = c.p!, l = c.l!, q = (a: V3[], i: number) => a.length > 2 ? (1 - u) ** 2 * a[0][i] + 2 * u * (1 - u) * a[1][i] + u * u * a[2][i] : a[0][i] + ((a[1] ?? a[0])[i] - a[0][i]) * u;
+    return { pos: [0, 1, 2].map((i) => q(p, i)) as V3, look: [0, 1, 2].map((i) => q(l, i)) as V3, fov: (c.f?.[0] ?? 42) + ((c.f?.[1] ?? c.f?.[0] ?? 42) - (c.f?.[0] ?? 42)) * u };
+  },
   wide: (c, f, k) => { const s = c.side ?? 1; return dolly(Wg(16 * s, KIND === "ship" ? 9 : 2.6, KIND === "ship" ? -58 : -46), SUBJ(f, W(0, 13, 0)), k, { fov: 44 }); },
   aerial: (c, f, k) => { const s = c.side ?? 1; return zoom(Wg(44 * s, 16, -92), SUBJ(f, W(-6 * s, 14, 18)), 46, k); },
   tele_top: (c, f, k) => { const s = c.side ?? 1, L = tp(c.h ?? 25, f), p = W(8 * s, 0, -96); return zoom([p[0], Math.max(L[1], FRAME.gy + 1.6), p[2]], L, 46, k); },
@@ -224,12 +230,12 @@ const camKey = (c: CamSpec, first: boolean, a: number): Key => {
 };
 const CAMS: Record<number, Key[]> = Object.fromEntries(SPEC.shots.map((s, i) => [i + 1, s.cams.map((c, j) => camKey(c, j === 0, SHOTS[i].a))]));
 
-const KICKS: [number, number][] = [];
+const KICKS: [number, number][] = SPEC.kicks ?? [];
 export const kickAt = (t: number) => {
   let a = 0;
   for (const [t0, g] of KICKS) {
     const n = Math.floor((t - t0) * FPS + 1e-6);
-    if (n >= 0 && n < 7) a += g * (n % 2 ? -1 : 1) * (1 - n / 7) ** 1.5;
+    if (n >= 0 && n < 14) a += g * (n % 2 ? -1 : 1) * (1 - n / 14) ** 1.5;
   }
   return a;
 };

@@ -8,6 +8,7 @@ import {
   Pen, bodyFront, bodySide, swingKid, soldier, townsfolk, OFFICER, KID, PARENT, fxNote, fxBurst, fxSplash, fxStars, fxCreak, fxRing, fxBlob, fxShadow, fxContact, fxPlank, fxDrum,
   Outfit, Expr, FrontOpts, SideOpts, SKINS, INK,
 } from "./toon";
+import { frameOf, seaH, deckAt, islH } from "./sea";
 import { TB, tiltDeg, FRAME, ground, KIND } from "./story";
 import { SPEC } from "./spec";
 import {
@@ -135,7 +136,7 @@ const tier = (d: number): [number, number, number] =>
 // ---------------- light ----------------
 const SUN = new THREE.Vector3(0.5, 0.75, -0.4).normalize();
 const tmp = new THREE.Vector3();
-let LNAME: "day" | "golden" = "day";
+let LNAME: "day" | "golden" | "night" | "storm" = "day";
 const sunOf = (root: THREE.Object3D) => {
   let s: THREE.DirectionalLight | null = null;
   root.traverse((o) => { if (!s && o instanceof THREE.DirectionalLight && o.castShadow) s = o; });
@@ -205,7 +206,7 @@ const person = (cam: CamInfo, who: Who, x: number, y: number, z: number, view: {
 /** ground shadow under a standing / sitting card (review rounds 2-4), multiply, blue-violet: a TIGHT contact pool right under
  *  the feet (~.5 on screen at the core) so nobody floats, plus by day (cards cast no real shadow) a lighter soft tail
  *  stretched AWAY from the sun, length ~1.6 m / tan(sun elevation), capped. Golden: world.ts casts real card shadows. */
-const CONTACT: Record<"day" | "golden", [number, number, number]> = { day: [0.2, 0.21, 0.33], golden: [0.24, 0.2, 0.33] };
+const CONTACT: Record<"day" | "golden" | "night" | "storm", [number, number, number]> = { day: [0.2, 0.21, 0.33], golden: [0.24, 0.2, 0.33], night: [0.24, 0.2, 0.33], storm: [0.2, 0.21, 0.33] };
 const TAIL: [number, number, number] = [0.42, 0.44, 0.62];
 const toSrgb = (v: number) => { const c = clamp01(v); return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055; };
 const hexOf = (c: [number, number, number], k: number) => "#" + c.map((v) => Math.round(255 * toSrgb(1 - (1 - v) * k)).toString(16).padStart(2, "0")).join("");
@@ -502,13 +503,38 @@ const marchers = (out: Stage, cam: CamInfo, t: number, t0: number, x0: number, d
   }
 };
 
-const OUTFITS: Record<string, Outfit[]> = { builder: BUILDER, old: OLD, official: [OFFICIAL], warrior: WARRIOR, engineer: ENGINEER, tourist: TOURIST };
+const SAILOR = [0, 1, 2, 3, 4, 5].map((v): Outfit => ({ jacket: ["#c8493f", "#e9dfc8", "#3f7f9a", "#d99a3a", "#5d7a4a", "#f1e6cf"][v], pants: ["#33415c", "#5a4a3a", "#e9dfc8", "#33415c", "#4a3b34", "#7a4a3a"][v], boots: "#2e2320",
+  skin: SKINS[v % 4], hat: v % 3 === 1 ? "hair" : "cap", cap: ["#2f4a78", "#c9a46a", "#b23a3a"][v % 3], hair: ["#3a2a1e", "#7a4a26", "#2a201a"][v % 3], moustache: v === 3 ? "#5a3a24" : undefined }));
+const MATE: Outfit = { jacket: "#26406e", pants: "#e9dfc8", boots: "#1d1b22", hat: "tophat", buttons: "#e8c45a", moustache: "#4a3020", skin: SKINS[1] };
+const MELVILLE: Outfit = { jacket: "#2f6f63", pants: "#4a3b34", boots: "#2e2320", hat: "hair", hair: "#5a3520", moustache: "#5a3520", skin: SKINS[0] };
+const PIRATE = [0, 1, 2, 3].map((v): Outfit => ({ jacket: ["#7a2f3a", "#3b3a4a", "#8a6a3a", "#4a6a5a"][v], pants: "#3a2f2a", boots: "#1d1b22", hat: v === 2 ? "hair" : "cap", cap: ["#c4343b", "#26222e", "#d9a53a", "#c4343b"][v], hair: "#241a16", moustache: v % 2 ? "#241a16" : undefined, skin: SKINS[v] }));
+const BLACKBEARD: Outfit = { jacket: "#26222e", pants: "#3a2430", boots: "#1d1b22", hat: "tophat", buttons: "#e8c45a", sash: "#c4343b", moustache: "#17121a", build: "stout", skin: SKINS[1] };
+const ISLANDER = [0, 1, 2, 3].map((v): Outfit => ({ jacket: ["#d98a4a", "#e6c98a", "#b8563f", "#6f9a6a"][v], pants: "#8a5a3a", boots: "#8a5a3a", hat: "hair", hair: "#1f1714", skin: ["#c99067", "#b87d55"][v % 2] }));
+const ADMIRAL: Outfit = { jacket: "#7a2f3a", pants: "#3a2f2a", boots: "#2e2320", hat: "cap", cap: "#3a2430", buttons: "#e8c45a", belt: "#3a2f2a", moustache: "#5a4634", skin: SKINS[1] };
+const DOCTOR: Outfit = { jacket: "#3f5f4a", pants: "#e9dfc8", boots: "#1d1b22", hat: "hair", hair: "#e6e2da", buttons: "#e8c45a", skin: SKINS[0] };
+const SICK = [0, 1, 2, 3].map((v): Outfit => ({ ...SAILOR[v], skin: ["#dfe3c0", "#e2dcb4", "#d6dcc0", "#cbbf95"][v] }));
+const FUR = [0, 1, 2, 3].map((v): Outfit => ({ jacket: ["#8a5f3c", "#5d6f86", "#a8743f", "#4f5a4a"][v], pants: "#4a3f3a", boots: "#2e2320", hat: "cap", cap: ["#6b4a30", "#c4343b", "#3b4a6a", "#d9a53a"][v], skin: SKINS[v], moustache: v === 1 ? "#5a3a24" : undefined }));
+const OUTFITS: Record<string, Outfit[]> = { pirate: PIRATE, blackbeard: [BLACKBEARD], admiral: [ADMIRAL], islander: ISLANDER, doctor: [DOCTOR], sick: SICK, fur: FUR, sailor: SAILOR, mate: [MATE], melville: [MELVILLE], builder: BUILDER, old: OLD, official: [OFFICIAL], warrior: WARRIOR, engineer: ENGINEER, tourist: TOURIST };
 const marchSpec = (out: Stage, cam: CamInfo, t: number, m: { t0: number; at: [number, number]; dir: 1 | -1; n: number; expr: Expr }) =>
   marchers(out, cam, t, m.t0, ground(m.at[0], 0)[0], m.dir, ground(0, m.at[1])[2], m.n, m.expr);
 /** the cast of one shot, straight from the spec: groups stand at [dx, dz] from the set origin (or on the tower at onTower m) */
 const specStage = (id: number, t: number, cam: CamInfo, out: Stage) => {
   (SPEC.shots[id - 1].cast ?? []).forEach((c, gi) => {
     if ("march" in c) { marchSpec(out, cam, t, { ...c.march, expr: W(t, (c.march.react ?? []) as [number, Expr][], c.march.expr as Expr) }); return; }
+    if ((c as any).on) { // sea set: people standing on a moving hull, local [x, z, dy?]
+      const d = c as any, M = frameOf(d.on, t), P = OUTFITS[d.who], ship = d.on === "ship";
+      d.pts.forEach(([lx, lz, dy = 0]: number[], k: number) => {
+        const v = new THREE.Vector3(lx, (ship ? deckAt(lx) + 0.5 : d.on === "isl" ? islH(Math.hypot(lx, lz)) : d.on === "ice" ? 0.5 : d.on === "raft" ? 0.3 : 0.42) + dy, lz).applyMatrix4(M), i = 100 + gi * 10 + k, sc = d.scale ?? 0.92;
+        const ex = W(t, d.react ?? [], Array.isArray(d.expr) ? d.expr[k % d.expr.length] : d.expr);
+        let jump = 0; for (const j of d.jump ?? []) { const u = (t - j - k * 0.03) / 0.55; if (u > 0 && u < 1) jump = 0.9 * 4 * u * (1 - u); }
+        const tl = (d.fall ?? []).reduce((a: number, j: number) => { const u = t - j - k * 0.04; return u > 0 ? a + (k % 2 ? -1 : 1) * 26 * Math.exp(-2.2 * u) * Math.sin(Math.min(1, u * 5) * Math.PI / 2) : a; }, 0);
+        if (d.on === "isl" || d.on === "ice") blob(out, v.x, v.y, v.z, sc);
+        out.places.push(person(cam, { i, o: P[(k + (d.pal ?? 0)) % P.length], okey: `${d.who}${(k + (d.pal ?? 0)) % P.length}` }, v.x, v.y + jump, v.z, { side: false, mirror: false },
+          { expr: ex, look: d.look ?? 0, blink: lidAt(t, i), mode: d.mode ?? "stand", tilt: q(tl, 1), wave: d.wave ? q(Math.sin(t * 7 + k), 20) : undefined }, {}, sc));
+        
+      });
+      return;
+    }
     const pal = OUTFITS[c.who], n = c.n ?? 1, sp = c.spacing ?? 1.1, base = 100 + gi * 10;
     for (let k = 0; k < n; k++) {
       const i = base + k, dx = (k - (n - 1) / 2) * sp, ex = W(t, (c.react ?? []).map(([w, e]) => [w, e]) as [number, Expr][], c.expr as Expr);
@@ -528,5 +554,35 @@ export const stage = (id: number, t: number, _b: BridgeState, cam: CamInfo): Sta
   LNAME = SHOTS[id - 1].light;
   findSun(cam, SUN);
   specStage(id, t, cam, out);
+  // timed sea effects: [kind, t0, dur, x, z, size, y?]; x/z may follow a hull when `on` is given
+  for (const e of ((SPEC.set as any).fx ?? []) as [string, number, number, number, number, number, (number | null)?, number?][]) {
+    const [k, t0, d, x, z, w, y0, end] = e, u = (t - t0) / d; if (u < 0 || u >= 1 || t >= (end ?? 1e9)) continue;
+    const sy = seaH(x, z, t), uq = q(u, 40);
+    if (k === "splash") out.fx.push({ key: `plume${uq}_${Math.round(x * 3)}`, cw: 800, ch: 800, draw: (p) => plume(p, uq, Math.round(x * 3)), x, y: (y0 ?? sy) + 0.44 * w, z, w, h: w });
+    if (k === "burst") out.fx.push({ key: `bb${uq}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, uq), x, y: y0 ?? 2, z, w, h: w });
+    if (k === "spout") out.fx.push({ key: `spout${uq}`, cw: 500, ch: 800, draw: (p) => spout(p, uq), x, y: (y0 ?? 1.4) + 0.5 * w, z, w: w * 0.625, h: w });
+  }
   return out;
+};
+
+/** whale blow: a leaning bushy plume, 500 x 800 */
+const spout = (p: Pen, u: number) => {
+  const up = Math.min(1, u * 3.2), fade = u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45, g = p.g; g.save(); g.globalAlpha = Math.max(0, fade);
+  const blobs: [number, number, number][] = []; for (let i = 0; i < 9; i++) { const v = i / 8, h = v * up; blobs.push([250 + 90 * h + (i % 2 ? 34 : -34) * v * up, 780 - 640 * h, 22 + 92 * v * up * (0.8 + 0.3 * u)]); }
+  for (const [x, y, r] of blobs) p.ell(x, y, r + 7, r + 7, "#7fb4d6", 0); for (const [x, y, r] of blobs) p.ell(x, y, r, r, "#f2fbff", 0); for (const [x, y, r] of blobs) p.ell(x + r * 0.2, y + r * 0.25, r * 0.55, r * 0.5, "#d5eef9", 0);
+  g.restore();
+};
+
+/** big sea splash: fingers of white water thrown up and out, falling back into a foam skirt; 800 x 800, base at y = 750 */
+const plume = (p: Pen, u: number, seed: number) => {
+  const r = (i: number, k: number) => hh(seed + i * 7, k), B = 740, rise = Math.sin(Math.min(1, u * 1.15 + 0.12) * Math.PI) ** 0.75, L: [number, number, number][] = [];
+  for (let i = 0; i < 11; i++) { // each finger = a chain of shrinking blobs along a ballistic arc
+    const a = (i / 10 - 0.5) * 1.75 + (r(i, 1) - 0.5) * 0.2, h = (420 + 260 * r(i, 2)) * (1 - 0.45 * Math.abs(a)) * rise;
+    for (let k = 0; k <= 7; k++) { const v = k / 7, y = B - h * v * (1 - 0.18 * v * Math.abs(a)), x = 400 + (120 * (i / 10 - 0.5)) * (1 - v) + Math.sin(a) * h * 0.85 * v ** 1.15; L.push([x, y, (78 * (1 - v) ** 0.7 + 17) * (0.45 + 0.55 * rise)]); }
+  }
+  for (let i = 0; i < 12; i++) L.push([400 + (i / 11 - 0.5) * (430 + 300 * u), B - 8 * r(i, 4), (34 + 26 * r(i, 5)) * (1 - 0.65 * u)]);
+  for (const [x, y, q] of L) p.ell(x, y, q + 7, q + 7, "#5fa9cc", 0);
+  for (const [x, y, q] of L) p.ell(x, y, q, q, "#ffffff", 0);
+  for (const [x, y, q] of L) if (q > 46) p.ell(x + q * 0.2, y + q * 0.35, q * 0.62, q * 0.4, "#d9eff8", 0);
+  for (let i = 0; i < 20; i++) { const a = (r(i, 6) - 0.5) * 2.3, v = 300 + 420 * r(i, 7), x = 400 + Math.sin(a) * v * u * 1.1, y = B - 90 - Math.cos(a) * v * u * 1.9 + 760 * u * u, q = (17 * r(i, 8) + 6) * (1 - 0.5 * u); if (y < B - 10 && x > 20 && x < 780 && y > 16) { p.ell(x, y, q + 3, q + 3, "#8cc4de", 0); p.ell(x, y, q, q, "#ffffff", 0); } }
 };

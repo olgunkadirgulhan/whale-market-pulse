@@ -13,6 +13,8 @@ import { NOINK } from "./ink";
 import { PisaSet } from "./pisa_set";
 import { BalloonSet, ShipSet } from "./sets";
 import { KIND } from "./story";
+import { SeaSet } from "./sea";
+import { SPEC } from "./spec";
 import { Pool, Actor, Fx, stage, snapFx, splashFx, creakFx, SIGN_AT, SU_SWING } from "./cast";
 import { FPS, D0, SHOTS, PARK, ANCHOR, SNAP, camAt, bridgeState, deckY, dropW, shapeZ, snapEnd, front, BridgeState, V3, smooth, FOREGROUND, ShotDef } from "./story";
 
@@ -92,7 +94,7 @@ type Mats = Record<string, THREE.Material>;
 
 export class World {
   root = new THREE.Group();
-  private pisa!: PisaSet; private extra: { update: (t: number) => void } | null = null;
+  private pisa!: PisaSet; private extra: { update: (t: number, cam?: THREE.Camera, under?: boolean, light?: string) => void } | null = null;
   private pool = new Pool();
   private actors: Actor[] = [];
   private fxs: Fx[] = [];
@@ -103,7 +105,7 @@ export class World {
   private WU: Record<string, THREE.IUniform>;
   private sunDisc: THREE.Sprite; private sunHalo: THREE.Sprite;
   private sunCache = new Map<number, THREE.Vector3>();
-  private cloudMaps: Record<"day" | "golden", THREE.Texture[]>;
+  private cloudMaps: Record<"day" | "golden" | "night" | "storm", THREE.Texture[]>;
   private fgs: { o: THREE.Object3D; a: number; b: number }[] = [];
   private deckTop: THREE.BufferGeometry; private deckSide: THREE.BufferGeometry;
   private posts: THREE.InstancedMesh; private hangers: THREE.InstancedMesh; private ribs: THREE.InstancedMesh; private bunting: THREE.InstancedMesh;
@@ -147,7 +149,7 @@ export class World {
     this.sun.shadow.mapSize.set(4096, 4096);
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.35);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
-    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)) };
+    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)), ...(KIND === "sea" ? { night: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.night.cloud)), storm: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.storm.cloud)) } : {}) } as Record<string, THREE.Texture[]> as any;
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 4], color: new THREE.Color(1.1, 1.1, 1.1), transparent: true, depthWrite: false, fog: false }));
@@ -157,6 +159,7 @@ export class World {
       this.clouds.push(m); R.add(m);
     }
 
+    const keep = new Set(R.children);
     // ---- ground, river, quays (static batch) ----
     const b = new Batch();
     // HD painted textures (textures.md 5.1/5.2); every material is two-tone via lam() (shade.ts)
@@ -220,7 +223,7 @@ export class World {
     const sandG = new THREE.CircleGeometry(3.4, 32); sandG.rotateX(-Math.PI / 2);
     b.add(sandG, M.sand, new THREE.Matrix4().makeTranslation(PARK[0], D0 + 0.012, PARK[2]));
     b.build(R);
-    buildTown(R, kit, sightLines());
+    if (KIND !== "sea") buildTown(R, kit, sightLines());
     this.pisa = new PisaSet(); R.add(this.pisa.root);
     if (KIND === "balloon") { const b = new BalloonSet(); R.add(b.root); this.extra = b; }
     if (KIND === "ship") { const sh = new ShipSet(); R.add(sh.root); this.extra = sh; }
@@ -322,6 +325,7 @@ export class World {
     for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.15, 0.12), M.wood); p.position.set(SIGN_AT[0] + s * 0.52, D0 + 1.07, SIGN_AT[2] + 0.07); this.sign.add(p); }
     this.sign.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
     R.add(this.sign);
+    if (KIND === "sea") { for (const c of R.children) if (!keep.has(c)) c.visible = false; const s = new SeaSet(this.WU); R.add(s.root); this.extra = s; }
     this.swing = new Actor(R, swingGeo);
     // the CAM agent's near framing objects: built once, never passed through the sight-line filter, toggled per frame
     for (const fg of FOREGROUND) {
@@ -383,6 +387,9 @@ export class World {
     su.e.value.set(e[1], e[2], e[3], e[4]);
     this.sky.position.copy(cam.position);
     untone(L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar;
+    const under = !!SPEC.shots[id - 1].under;
+    if (KIND === "sea") { this.fog.near = s.light === "storm" ? 40 : 90; this.fog.far = s.light === "storm" ? 330 : 620; }
+    if (under) { untone("#1f7f9c", this.fog.color); this.fog.near = 10; this.fog.far = 175; ["#1f7f9c", "#2388a4", "#2f9db4", "#46b4c6", "#7fd8e2"].forEach((h, i) => untone(h, su["c" + i].value)); }
     scene.fog = this.fog; scene.background = null;
     const showSun = s.light === "golden";
     this.sunDisc.visible = this.sunHalo.visible = showSun;
@@ -395,7 +402,7 @@ export class World {
     for (let i = 0; i < this.clouds.length; i++) {
       const m = this.clouds[i], mat = m.material as THREE.MeshBasicMaterial;
       m.lookAt(cam.position.x, m.position.y, cam.position.z);
-      mat.map = this.cloudMaps[s.light][i % 4];
+      mat.map = this.cloudMaps[s.light][i % 4]; m.visible = !under;
     }
     // ---- river colours (on-screen targets, tone-map-inverted) ----
     const W = this.WU, wc = K.water;
@@ -416,7 +423,7 @@ export class World {
     // ---- cast + effects ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = stage(id, t, b, { pos: cam.position, right });
-    this.pisa.update(t); this.extra?.update(t);
+    if (KIND !== "sea") this.pisa.update(t); this.extra?.update(t, cam, under, s.light);
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const tint = s.light === "golden" ? "#ffcf9e" : "#ffffff";
     let ai = 0;

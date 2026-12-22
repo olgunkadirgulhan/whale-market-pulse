@@ -363,6 +363,9 @@ TALES = [
   L("Today it brings tourists to a desert town. London Bridge did not fall down. It moved.", "wide", "tourist:3:near:smile", mood="calm", light="golden")]),
 ]
 
+import sea_tales                                      # 2026-12-22: open-sea stories, one every other day (first one first)
+_done, _land = TALES[:5], TALES[5:]                   # the first five were published before the sea set existed
+TALES = _done + [t for i in range(max(len(_land), len(sea_tales.SEA))) for t in (sea_tales.SEA[i:i + 1] + _land[i:i + 1])]
 SET_LINE = ("lean", "levels", "sink", "alt", "drift", "inflate", "roll", "sails", "bounce", "drop")
 
 
