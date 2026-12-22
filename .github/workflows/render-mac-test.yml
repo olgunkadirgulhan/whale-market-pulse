@@ -1,0 +1,22 @@
+name: render-mac-test
+# elle: aynı sahneyi GitHub'ın ücretsiz macOS (Metal GPU) makinesinde ölçer
+on:
+  workflow_dispatch:
+    inputs:
+      run: { type: string, required: true }
+permissions: { contents: read, actions: read }
+jobs:
+  r:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults: { run: { working-directory: story } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download ${{ inputs.run }} -n story-work -D work; cp work/p0/spec.json src/videos/engine/spec.json; npm ci --no-audit --no-fund >/dev/null; npx remotion browser ensure >/dev/null; sysctl -n machdep.cpu.brand_string hw.ncpu
+          for gl in angle swangle; do echo "== $gl"; /usr/bin/time -p npx remotion render src/index.ts EngineShort out/$gl.mp4 --frames=0-59 --gl=$gl --concurrency=3 --timeout=240000 --log=error 2>&1 | grep -v 404 | tail -6; done
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: story/out, retention-days: 3 }
