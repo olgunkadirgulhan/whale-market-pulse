@@ -1,0 +1,17 @@
+name: thumbs
+# elle: verilen video kimliklerinin kapak karelerini tek artifact olarak indirir (kanal görünümü incelemesi)
+on:
+  workflow_dispatch:
+    inputs:
+      ids: { type: string, required: true }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env: { IDS: "${{ inputs.ids }}" }
+        run: |
+          mkdir t && for p in $IDS; do n=${p%%:*}; v=${p#*:}; for u in oardefault oar2 hqdefault; do curl -sf -m 20 -o t/$n.jpg "https://i.ytimg.com/vi/$v/$u.jpg" && break; done; done; ls t | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: thumbs, path: t, retention-days: 3 }
